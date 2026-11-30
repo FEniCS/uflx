@@ -610,28 +610,32 @@ indices](#derived-indices)).
 
 ### `Indexed`
 
-`Indexed` selects one component of a tensor. The overload `[]` calls
-[`component`](#partial-indexing), which also supports partial indexing.
+`indexed(expression, indices)` performs full indexing. It takes one entry per
+axis and returns a scalar-valued expression. For a scalar `s`, the full index
+tuple is empty, and `indexed(s, ())` returns `s` itself.
 
-For a matrix `A` of value shape `(2, 2)`, `A[1, 0]` has value shape `()`,
-whereas `indexed(A, (1,))` raises `IndexError` because one axis is unindexed.
+| Free function | Overload | Takes | Returns |
+| ------------- | -------- | ----- | ------- |
+| `indexed(expression, indices)` | | `expression: AbstractExpression`, `indices: tuple` | `expression` for a scalar with empty indices, otherwise `Indexed(expression, indices)` for valid full indices |
+
+For a matrix `A`, `indexed(A, (1, 0))` selects a scalar entry, and
+`indexed(A, (1,))` raises `IndexError` because one axis is unindexed.
+The overload `[]` calls [`component`](#partial-indexing), so `A[1]` selects a row.
 
 | `Indexed(expression, indices)` |                                                                                   |
 | ------------------------------ | --------------------------------------------------------------------------------- |
 | Extends                        | `AbstractExpression` |
-| Free function                  | `indexed(expression, indices)`                                                    |
 | Takes                          | `expression: AbstractExpression`, `indices: tuple` |
 | Properties                     | `expression`, the tensor to read, and `indices`, a non-empty `tuple` selecting one entry per axis as described below    |
 | Static type                    | Value shape `()`, and the free indices below                                      |
 | Raises                         | `ValueError` and `IndexError`, below                                 |
 
-The factory `indexed(f, ())` returns `f` if `f` is scalar, and raises
-`IndexError` otherwise: full indexing must cover every axis. `Indexed(f, ())`
-still raises `ValueError`; the factory creates no node for the scalar case.
+A tuple whose length differs from the rank raises `IndexError` in `indexed`,
+including an empty tuple for a positive-rank expression. The `Indexed` node
+requires nonempty indices, so direct construction of `Indexed(f, ())` raises
+`ValueError`.
 
-Indexing is full indexing. Each entry covers one axis of the
-expression, and the entries together cover every axis exactly once. With
-`(n_0, ..., n_{r-1})` the value shape of the expression, an entry is one of
+With `(n_0, ..., n_{r-1})` the value shape of the expression, an entry is one of
 the following kinds:
 
 | Entry                                | Covers                                | Rule                                                                                               | Raises       |
