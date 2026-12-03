@@ -55,8 +55,8 @@ Da = create_mesh(xa, euclidean_space(2))
 Dl = create_mesh(xl, euclidean_space(2))
 Ds = create_mesh(xs, euclidean_space(2))
 
-Eal = create_mesh(pull_back(xa, SideMap(Ta, Sal, Sal_sides["air"].entries)), euclidean_space(2))
-Els = create_mesh(pull_back(xl, SideMap(Tl, Sls, Sls_sides["liquid"].entries)), euclidean_space(2))
+Eal = create_mesh(pull_back(xa, Sal_sides["air"]), euclidean_space(2))
+Els = create_mesh(pull_back(xl, Sls_sides["liquid"]), euclidean_space(2))
 ```
 
 Let `Ua`, `Ul`, `Us` be scalar P1 temperatures pushed forward to `Da`, `Dl`,
@@ -67,8 +67,8 @@ Each temperature has three local basis DOFs.
 Finite interface conductance allows temperature jumps. For air–liquid exchange:
 
 ```python
-ma = SideMap(Da, Eal, Sal_sides["air"].entries)
-ml = SideMap(Dl, Eal, Sal_sides["liquid"].entries)
+ma = side_map(Eal, *mesh_entries(Da, Sal_sides["air"]))
+ml = side_map(Eal, *mesh_entries(Dl, Sal_sides["liquid"]))
 jump_U = pull_back(Ua, ma) - pull_back(Ul, ml)
 jump_W = pull_back(Wa, ma) - pull_back(Wl, ml)
 a_air_liquid = form(integral(hal * jump_U * jump_W, Eal), ((va, vl), (ua, ul)))

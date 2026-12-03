@@ -250,9 +250,9 @@ Extend `AbstractFunctionSpace`:
 
 ### Restriction
 
-| Function                                            | Overload | Takes                                                                    | Returns                                                                |
-| --------------------------------------------------- | -------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
-| [`side_map(source, *entries)`](topology.md#sidemap) |          | `source: AbstractTopology \| Mesh`, `entries: tuple[CellMap, DomainMap]` | A `SideMap` with the common parent and selected slots of the cell maps |
+| Function                                            | Overload | Takes                                                                    | Returns                    |
+| --------------------------------------------------- | -------- | ------------------------------------------------------------------------ | -------------------------- |
+| [`side_map(source, *entries)`](topology.md#sidemap) |          | `source: AbstractTopology \| Mesh`, `entries: tuple[CellMap, DomainMap]` | `SideMap(source, entries)` |
 
 ### Meshes
 

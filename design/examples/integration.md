@@ -207,19 +207,20 @@ core:
 | Input | Meaning |
 | ----- | ------- |
 | `RuntimeExtent(label)` | An `AbstractExtent` known at run time. |
-| `RuntimeArray(label, value_shape)` | An expression with no domain holding quadrature data, coefficients or constants. |
-| `RuntimeIndex(label, extent)` | An `AbstractIndexTable` of shape `()`, such as a local facet number; read with `gathered_index(value, ())`. |
+| `runtime_array(label, shape, dtype=...)` | A domain-independent input whose buffer must match the declared shape and NumPy dtype. Integer entries can select components, for example `normals[local_facet[0]]` with `local_facet = runtime_array("facet", (1,), dtype=np.int32)`. |
 
-With their lower-case construction functions, the cut-cell integral is:
+Using NumPy scalar types, the cut-cell integral is
 
 ```python
+import numpy as np
+
 T = UnitSimplex(2)
 X = coordinate(T)
 f = X[0] * X[1]
 i = index("i")
 q = runtime_extent("q")
-points = runtime_array("points", (q, 2))
-weights = runtime_array("weights", (q,))
+points = runtime_array("points", (q, 2), dtype=np.float64)
+weights = runtime_array("weights", (q,), dtype=np.float64)
 
 xs = domain_map(euclidean_space(0), points[i], T)
 a = index_sum(weights[i] * integral(pull_back(f, xs), euclidean_space(0)), (i,))
@@ -247,9 +248,9 @@ K = ReferenceSimplex(2)
 D = create_mesh(x, euclidean_space(2))
 cells = cell_map(D, 0)
 q = index("q")
-points = runtime_array("points", (3, 2))
-weights = runtime_array("weights", (3,))
-c = runtime_array("c", (3,))
+points = runtime_array("points", (3, 2), dtype=np.float64)
+weights = runtime_array("weights", (3,), dtype=np.float64)
+c = runtime_array("c", (3,), dtype=np.float64)
 
 V_D = function_space(D, V.element)
 u, v = function(V_D, "u"), function(V_D, "v")

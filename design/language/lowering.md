@@ -226,8 +226,8 @@ of the side map are defined in [Restriction](topology.md#restriction).
 | Rule | Operand of `PullBack(·, ψ)` and conditions | Rewrite |
 | --- | --- | --- |
 | R01 | $\psi$ a `SideMap`, $f$ with a domain and neither an `Apply` nor a `Form` | Remains until a pull-back by a cell of $P$ |
-| R02 | `PullBack(g, SideMap(X, Y, entries))`, $\psi$ = `cell_map(Y, i)` | `PullBack(PullBack(g, B_i), A_i)` |
-| R03 | `Conormal(SideMap(D, E, entries), reference_conormals)`, $\psi$ = `cell_map(E, i)`; the cell Jacobian has full column rank and $w \ne 0$ | $w / \lvert w \rvert$, with $w$ given by `mapped_conormal` in [The pull-back of Conormal](geometry.md#the-pull-back-of-conormal) |
+| R02 | `PullBack(g, SideMap(Y, entries))`, $\psi$ = `cell_map(Y, i)` | `PullBack(PullBack(g, B_i), A_i)` |
+| R03 | `Conormal(SideMap(E, entries), reference_conormals)`, $\psi$ = `cell_map(E, i)`; the cell Jacobian has full column rank and $w \ne 0$ | $w / \lvert w \rvert$, with $w$ given by `mapped_conormal` in [The pull-back of Conormal](geometry.md#the-pull-back-of-conormal) |
 
 ### Retained pull-backs
 

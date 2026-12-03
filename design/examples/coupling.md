@@ -28,7 +28,7 @@ shape `(2,)`, and `V`, a real scalar discontinuous Lagrange space, both on `squa
 The solver gives the coordinate function `x` the vertex values
 `((0, 0), (1, 0), (0, 1), (1, 1))`, in vertex-number order.
 `runtime_array` supplies an array of solver data with no domain (see
-[kernel inputs](integration.md#integrating-over-a-cut-cell)).
+[kernel inputs](integration.md#integrating-over-a-cut-cell)). Its `dtype` uses NumPy scalar types.
 
 ```python
 x = function(X_space, "x")
@@ -61,13 +61,15 @@ Use the normal out of the `"+"` cell for both averaged normal derivatives.
 usual cell-size factor $1/h$.
 
 ```python
+import numpy as np
+
 i = index("i")
 n = outward_normal(plus)
 half = Integer(1) / Integer(2)
 jump_u, jump_v = u_p - u_m, v_p - v_m
 avg_dn_u = half * index_sum((du_p[i] + du_m[i]) * n[i], (i,))
 avg_dn_v = half * index_sum((dv_p[i] + dv_m[i]) * n[i], (i,))
-alpha = runtime_array("alpha", ())
+alpha = runtime_array("alpha", (), dtype=np.float64)
 
 f = -avg_dn_u * jump_v - jump_u * avg_dn_v + alpha * jump_u * jump_v
 a_facet = form(integral(f, E), (v, u))
@@ -88,8 +90,8 @@ $(1,1)/\sqrt{2}$ and the facet density is $\sqrt{2}$.
 
 Use the topology `square`, diagonal and reference coordinate `X = coordinate(K)`
 above. Write `u_ref = ReferenceValue(u, V_D)` for its scalar reference field on `square` and set
-`plus_T = SideMap(square, diagonal, diagonal_sides["+"].entries)` and
-`minus_T = SideMap(square, diagonal, diagonal_sides["-"].entries)`. The traces are
+`plus_T = diagonal_sides["+"]` and
+`minus_T = diagonal_sides["-"]`. The traces are
 `pull_back(u_ref, plus_T)` and `pull_back(u_ref, minus_T)`.
 
 From `"+"`, the parent is slot 0 and the inclusion is
@@ -163,7 +165,7 @@ kernel. Neighbour lookup and mesh iteration are outside the expression.
   `integral(density(B_p), K)`. Alternatively supply the parent's size as
   a scalar local input.
 - Restricting values alone needs no physical mesh:
-  `pull_back(u, SideMap(square, diagonal, diagonal_sides["+"].entries))` is a trace on the topology.
+  `pull_back(u, diagonal_sides["+"])` is a trace on the topology.
 - A triangle–quadrilateral interface uses parent types `(Kt, Kq)` and an
   interval integration cell. The same facet formula applies with the
   library's corresponding local bases and reference inclusions.
@@ -272,8 +274,11 @@ d, w, d_old = function(W_S, "d"), function(W_S, "w"), function(W_S, "d_old")
 L_G = function_space(G, L.element)
 lam, mu = function(L_G, "lam"), function(L_G, "mu")
 
-nu, mu_s, lam_s = runtime_array("nu", ()), runtime_array("mu_s", ()), runtime_array("lam_s", ())
-dt, g = runtime_array("dt", ()), runtime_array("g", (2,))
+nu = runtime_array("nu", (), dtype=np.float64)
+mu_s = runtime_array("mu_s", (), dtype=np.float64)
+lam_s = runtime_array("lam_s", (), dtype=np.float64)
+dt = runtime_array("dt", (), dtype=np.float64)
+g = runtime_array("g", (2,), dtype=np.float64)
 i, j = index("i"), index("j")
 half, two = Integer(1) / Integer(2), Integer(2)
 ```
@@ -373,7 +378,7 @@ V1_D = function_space(D1, V1.element)
 
 p3, q3 = function(V3_D, "p3"), function(V3_D, "q3")
 p1, q1 = function(V1_D, "p1"), function(V1_D, "q1")
-beta = runtime_array("beta", ())
+beta = runtime_array("beta", (), dtype=np.float64)
 m = index("m")
 
 grad_p3 = gradient(p3, D3)

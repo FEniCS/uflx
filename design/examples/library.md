@@ -151,7 +151,7 @@ passed to both `side_domain` and `side_map`.
 def mesh_entries(mesh, reference):
     if reference.parent != mesh.topology:
         raise ValueError("The reference relation must belong to the mesh topology.")
-    return tuple((mesh[slot], inclusion) for slot, inclusion in reference.entries)
+    return tuple((mesh[cell.cell_slot], inclusion) for cell, inclusion in reference.entries)
 ```
 
 #### Worked edge inclusions

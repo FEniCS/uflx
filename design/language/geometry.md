@@ -507,7 +507,7 @@ Supply one `(cell, inclusion)` pair per source slot, in slot order.
 Each `cell` must be a `CellMap` with `cell.parent == parent`. A bare slot
 number raises `TypeError`. A handle from a different mesh or from the
 parent topology raises `ValueError`, even if its slot number is valid.
-The coordinate pull-back uses the corresponding `(cell.cell_slot, inclusion)`
+The coordinate pull-back uses the corresponding `(parent.topology[cell.cell_slot], inclusion)`
 entries on `parent.topology`.
 
 | Free function | Overload | Takes | Returns |
@@ -587,7 +587,7 @@ perpendicular to a surface in $R^3$ is supplied this way (see
 | Static type | Vector of the parent's ambient dimension, on `side_map.source`; no free indices or argument spaces |
 | Raises | `ValueError` for an invalid count, shape, domain, scalar type or free indices |
 
-For entry `(j, A_i)`, let `K_j` be the selected parent reference cell.
+For entry `(cell, A_i)`, let `K_j = cell.reference_cell`.
 Conormal $\hat m_i$ has shape `(K_j.dimension,)` and
 domain `A_i.parameter_domain` or `None`. The library supplies a nonzero vector
 orthogonal to the reference inclusion with its chosen orientation. Neither
@@ -612,8 +612,8 @@ transforms its reference conormal by the parent cell's inverse-transpose
 Jacobian, then normalises it:
 
 ```python
-parent_slot, inclusion = side_relation.entries[source_slot]
-parent_jacobian = jacobian(side_relation.parent[parent_slot])
+parent_cell, inclusion = side_relation.entries[source_slot]
+parent_jacobian = jacobian(parent_cell)
 inverse_at_side = pull_back(inverse(parent_jacobian), inclusion)
 mapped_conormal = transpose(inverse_at_side) @ reference_conormals[source_slot]
 unit_conormal = mapped_conormal / square_root(mapped_conormal @ mapped_conormal)

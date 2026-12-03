@@ -291,29 +291,27 @@ On an interior facet, two side maps can share a source facet mesh
 and select different parent cells. Pulling a discontinuous field back by
 those maps gives its two traces.
 
-| `SideMap(parent, source, entries)` | |
+| `SideMap(source, entries)` | |
 | -------------------------------- | - |
 | Extends | `Base` |
-| Takes | `parent, source: AbstractTopology \| Mesh`, `entries: tuple[tuple[int, DomainMap], ...]` |
-| Properties | `parent`, `source`, `entries` |
-| Derived | `free_indices`, always `()` |
-| Requires | One entry per source slot; valid parent slots; inclusions without free indices and with endpoints as below |
-| Raises | `ValueError` if an entry or domain condition is invalid |
+| Takes | `source: AbstractTopology \| Mesh`, `entries: tuple[tuple[CellMap, DomainMap], ...]` |
+| Properties | `source`, `entries` |
+| Derived | `parent`, the common parent of the cell maps, and `free_indices`, always `()` |
+| Requires | One entry per source slot, in slot order. All cell maps have the same parent. Each inclusion has no free indices and has the endpoints given below. |
+| Raises | `TypeError` for a selector other than a `CellMap`. `ValueError` for an invalid entry count, parent, or inclusion. |
 
-For source reference cell $F_i$, entry `(j, A)` requires
-`A.parameter_domain == F_i` and `A.ambient_domain == K_j`, the selected parent
-reference cell. Both must be reference cells. Parent slots may repeat.
+For source reference cell $F_i$, entry `(cell, A)` requires
+`A.parameter_domain == F_i` and `A.ambient_domain == cell.reference_cell`.
+The same parent cell may occur in multiple entries.
 Each endpoint may independently be a topology or a mesh; for a mesh, its
 topology determines its reference cells.
 
 | Free function | Overload | Takes | Returns |
 | ------------- | -------- | ----- | ------- |
-| `side_map(source, *entries)` | | `source: AbstractTopology \| Mesh`, `entries: tuple[CellMap, DomainMap]` | A `SideMap` with the common parent and selected slots of the cell maps |
+| `side_map(source, *entries)` | | `source: AbstractTopology \| Mesh`, `entries: tuple[CellMap, DomainMap]` | `SideMap(source, entries)` |
 
-The factory takes one `(cell, inclusion)` entry per source slot, where `cell`
-is a `CellMap`. At least one entry is required, and all cell maps must have
-the same parent. Missing entries or differing parents raise `ValueError`;
-selectors that are not cell maps raise `TypeError`. It constructs the node above using their `cell_slot` values.
+The factory packs the supplied `(cell, inclusion)` pairs into the node’s
+`entries` tuple. The first cell determines `parent`.
 Names for the handles are ordinary Python bindings, not part of map identity.
 
 Continue with one interval slot for the edge, ordered from vertex label 1
@@ -402,12 +400,12 @@ u_a_on_I = pull_back(u_a, inclusion_a)
 u_b_on_I = pull_back(u_b, inclusion_b)
 ```
 
-In general, for `sm.entries[i] = (j, A)`, restriction satisfies
+In general, for `sm.entries[i] = (cell, A)`, restriction satisfies
 
 ```python
 pull_back(pull_back(f, sm), cell_map(sm.source, i))
 # becomes
-pull_back(pull_back(f, cell_map(sm.parent, j)), A)
+pull_back(pull_back(f, cell), A)
 ```
 
 The result has domain `A.parameter_domain` and the free indices of `f`.
