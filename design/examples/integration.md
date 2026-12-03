@@ -312,11 +312,13 @@ The physical and reference coordinates coincide, but the selected cells differ.
 Let `D` be a mesh with topology `T` and `f` a field on `D`. A fixed local
 collection of points may have a topology `S` with one zero-dimensional slot per
 point. The library relation `S_sides["inside"]` supplies each parent slot and
-reference-point inclusion. Set
-`P = side_domain(D, S, *S_sides["inside"].entries)`:
+reference-point inclusion. Use the same physical cell handles to construct
+the point mesh and restrict the field to it.
 
 ```python
-inside = SideMap(D, P, S_sides["inside"].entries)
+entries = mesh_entries(D, S_sides["inside"])
+P = side_domain(D, S, *entries)
+inside = side_map(P, *entries)
 values = pull_back(pull_back(f, inside), cell_map(P, 0))
 total = integral(pull_back(f, inside), P)
 ```

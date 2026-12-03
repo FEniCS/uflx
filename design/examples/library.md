@@ -143,6 +143,17 @@ def static_sides(source, selections):
     }
 ```
 
+To use a reference relation on a physical mesh, check its parent topology
+before looking up the physical cell handles. The resulting entries can be
+passed to both `side_domain` and `side_map`.
+
+```python
+def mesh_entries(mesh, reference):
+    if reference.parent != mesh.topology:
+        raise ValueError("The reference relation must belong to the mesh topology.")
+    return tuple((mesh[slot], inclusion) for slot, inclusion in reference.entries)
+```
+
 #### Worked edge inclusions
 
 The [topological-mesh walkthrough](../language/topology.md#sidemap) takes
@@ -410,8 +421,9 @@ class Measure:
         elif self.integral_type == "ds":
             reference = mesh.boundary
         if reference is not None:
-            E = side_domain(mesh.domain, reference.source, *reference.entries)
-            relation = SideMap(mesh.domain, E, reference.entries)
+            entries = mesh_entries(mesh.domain, reference)
+            E = side_domain(mesh.domain, reference.source, *entries)
+            relation = side_map(E, *entries)
             integrand = restrict(integrand, E, relation)
         else:
             E = integrand.domain if mesh is None else mesh.domain

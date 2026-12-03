@@ -33,7 +33,8 @@ The solver gives the coordinate function `x` the vertex values
 ```python
 x = function(X_space, "x")
 D = create_mesh(x, euclidean_space(2))
-E = side_domain(D, diagonal, *diagonal_sides["+"].entries)
+plus_entries = mesh_entries(D, diagonal_sides["+"])
+E = side_domain(D, diagonal, *plus_entries)
 
 V_D = function_space(D, V.element)
 u, v = function(V_D, "u"), function(V_D, "v")
@@ -47,7 +48,8 @@ Pulling back from either side gives an expression on `E`, so the traces can
 be subtracted at the same physical point:
 
 ```python
-plus, minus = SideMap(D, E, diagonal_sides["+"].entries), SideMap(D, E, diagonal_sides["-"].entries)
+plus = side_map(E, *plus_entries)
+minus = side_map(E, *mesh_entries(D, diagonal_sides["-"]))
 u_p, u_m = pull_back(u, plus), pull_back(u, minus)
 v_p, v_m = pull_back(v, plus), pull_back(v, minus)
 du_p, du_m = pull_back(grad_u, plus), pull_back(grad_u, minus)
@@ -233,16 +235,16 @@ fluid_cells_sides = static_sides(fluid_cells, ((("inside", square, 0),),))
 solid_cells = StaticTopology((K,), ((1, 3, 2),))
 solid_cells_sides = static_sides(solid_cells, ((("inside", square, 1),),))
 
-F = side_domain(D, fluid_cells, *fluid_cells_sides["inside"].entries)
-S = side_domain(D, solid_cells, *solid_cells_sides["inside"].entries)
+F = side_domain(D, fluid_cells, *mesh_entries(D, fluid_cells_sides["inside"]))
+S = side_domain(D, solid_cells, *mesh_entries(D, solid_cells_sides["inside"]))
 
 interface = StaticTopology((I,), ((1, 2),))
 interface_sides = static_sides(interface, ((("fluid", fluid_cells, 0), ("solid", solid_cells, 0)),))
-G = side_domain(F, interface, *interface_sides["fluid"].entries)
+G = side_domain(F, interface, *mesh_entries(F, interface_sides["fluid"]))
 
 inlet = StaticTopology((I,), ((2, 0),))
 inlet_sides = static_sides(inlet, ((("fluid", fluid_cells, 0),),))
-G_in = side_domain(F, inlet, *inlet_sides["fluid"].entries)
+G_in = side_domain(F, inlet, *mesh_entries(F, inlet_sides["fluid"]))
 ```
 
 `interface` names the fluid and solid topologies. Restricting a field from
@@ -297,7 +299,8 @@ Restrict both fields to `G` before combining them. `lam` supplies the
 traction, and `mu` tests the constraint $u=(d-d_{old})/dt$:
 
 ```python
-from_fluid, from_solid = SideMap(F, G, interface_sides["fluid"].entries), SideMap(S, G, interface_sides["solid"].entries)
+from_fluid = side_map(G, *mesh_entries(F, interface_sides["fluid"]))
+from_solid = side_map(G, *mesh_entries(S, interface_sides["solid"]))
 u_G, v_G = pull_back(u, from_fluid), pull_back(v, from_fluid)
 d_G, w_G = pull_back(d, from_solid), pull_back(w, from_solid)
 d_old_G = pull_back(d_old, from_solid)
@@ -311,7 +314,8 @@ a = form(fluid + solid + coupling, ((v, q, w, mu), (u, p, d, lam)))
 The load contains the inlet traction and old displacement:
 
 ```python
-traction = integral(index_sum(g[i] * pull_back(v, SideMap(F, G_in, inlet_sides["fluid"].entries))[i], (i,)), G_in)
+from_inlet = side_map(G_in, *mesh_entries(F, inlet_sides["fluid"]))
+traction = integral(index_sum(g[i] * pull_back(v, from_inlet)[i], (i,)), G_in)
 l = form(traction + integral(index_sum(mu[i] * d_old_G[i], (i,)) / dt, G), ((v, q, w, mu),))
 ```
 
@@ -363,7 +367,7 @@ The library supplies `runtime_array` for solver data with no domain and
 
 ```python
 D3 = create_mesh(x3, euclidean_space(3))
-D1 = side_domain(D3, T1, *T1_sides["tissue"].entries)
+D1 = side_domain(D3, T1, *mesh_entries(D3, T1_sides["tissue"]))
 V3_D = function_space(D3, V3.element)
 V1_D = function_space(D1, V1.element)
 
@@ -379,7 +383,7 @@ grad_q1 = gradient(q1, D1)
 tissue = integral(index_sum(grad_p3[m] * grad_q3[m], (m,)), D3)
 vessel = integral(index_sum(grad_p1[m] * grad_q1[m], (m,)), D1)
 
-from_tissue = SideMap(D3, D1, T1_sides["tissue"].entries)
+from_tissue = side_map(D1, *mesh_entries(D3, T1_sides["tissue"]))
 p3_1, q3_1 = pull_back(p3, from_tissue), pull_back(q3, from_tissue)
 exchange = beta * (p1 - p3_1) * (q1 - q3_1)
 coupling = integral(exchange, D1)

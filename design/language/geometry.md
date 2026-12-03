@@ -503,10 +503,16 @@ other `Divergence` and `Curl` lowers to its composition of `Gradient`.
 
 The optional helper constructs source geometry from a chosen relation. This
 choice is independent of subsequent restrictions into other parents.
+Supply one `(cell, inclusion)` pair per source slot, in slot order.
+Each `cell` must be a `CellMap` with `cell.parent == parent`. A bare slot
+number raises `TypeError`. A handle from a different mesh or from the
+parent topology raises `ValueError`, even if its slot number is valid.
+The coordinate pull-back uses the corresponding `(cell.cell_slot, inclusion)`
+entries on `parent.topology`.
 
 | Free function | Overload | Takes | Returns |
 | ------------- | -------- | ----- | ------- |
-| `side_domain(parent, source, *entries)` | | `parent: Mesh`, `source: AbstractTopology`, `entries: tuple[int, DomainMap]` | `create_mesh(pull_back(parent.coordinate_function, SideMap(parent.topology, source, entries)), parent.ambient_domain)` |
+| `side_domain(parent, source, *entries)` | | `parent: Mesh`, `source: AbstractTopology`, `entries: tuple[CellMap, DomainMap]` | A mesh on `source` with coordinates pulled back from the selected cells of `parent` |
 
 Coordinate functions may be vector-valued or tensors of scalar functions.
 For a conforming interface, the library supplies parent-cell parameterisations
@@ -551,7 +557,8 @@ plus_trace = pull_back(topology_field, plus)
 minus_trace = pull_back(topology_field, minus)
 jump = plus_trace - minus_trace
 
-interface_mesh = side_domain(physical_mesh, diagonal, (0, plus_inclusion))
+plus_entry = (physical_mesh[0], plus_inclusion)
+interface_mesh = side_domain(physical_mesh, diagonal, plus_entry)
 ```
 
 `plus` and `minus` read the two traces; `interface_mesh` takes its physical geometry from
@@ -586,11 +593,11 @@ domain `A_i.parameter_domain` or `None`. The library supplies a nonzero vector
 orthogonal to the reference inclusion with its chosen orientation. Neither
 orthogonality nor nondegeneracy is established by shape validation.
 
-Using `physical_mesh`, `interface_mesh` and `plus_inclusion` from the trace example, select the physical
-parent and supply a reference conormal pointing out of its first triangle:
+Reuse `plus_entry` from the trace example and supply a reference conormal
+pointing out of the first triangle:
 
 ```python
-plus_side = side_map(interface_mesh, (physical_mesh[0], plus_inclusion))
+plus_side = side_map(interface_mesh, plus_entry)
 reference_conormal = tensor((Integer(1), Integer(1)))
 outward = conormal(plus_side, reference_conormal)
 inward = conormal(plus_side, -reference_conormal)

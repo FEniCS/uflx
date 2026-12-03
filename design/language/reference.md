@@ -274,12 +274,12 @@ Extend `AbstractFunctionSpace`:
 
 ### Fields on a mesh
 
-| Function                                                                 | Overload | Takes                                                                         | Returns                                                                                                                |
-| ------------------------------------------------------------------------ | -------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| [`transformation_law(variances, weight)`](geometry.md#transformationlaw) |          | `variances: tuple[Literal["covariant", "contravariant"], ...]`, `weight: int` | `TransformationLaw`                                                                                                    |
-| [`push_forward(expression, mesh, law)`](geometry.md#pushforward)         |          | `expression: AbstractExpression`, `mesh: Mesh`, `law: TransformationLaw`      | `PushForward(expression, mesh, law)`                                                                                   |
-| [`side_domain(parent, source, *entries)`](geometry.md#side-domains)      |          | `parent: Mesh`, `source: AbstractTopology`, `entries: tuple[int, DomainMap]`  | `create_mesh(pull_back(parent.coordinate_function, SideMap(parent.topology, source, entries)), parent.ambient_domain)` |
-| [`conormal(side_map, *reference_conormals)`](geometry.md#conormal)       |          | `side_map: SideMap`, `reference_conormals: tuple[AbstractExpression, ...]`    | `Conormal`                                                                                                             |
+| Function                                                                 | Overload | Takes                                                                            | Returns                                                                             |
+| ------------------------------------------------------------------------ | -------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| [`transformation_law(variances, weight)`](geometry.md#transformationlaw) |          | `variances: tuple[Literal["covariant", "contravariant"], ...]`, `weight: int`    | `TransformationLaw`                                                                 |
+| [`push_forward(expression, mesh, law)`](geometry.md#pushforward)         |          | `expression: AbstractExpression`, `mesh: Mesh`, `law: TransformationLaw`         | `PushForward(expression, mesh, law)`                                                |
+| [`side_domain(parent, source, *entries)`](geometry.md#side-domains)      |          | `parent: Mesh`, `source: AbstractTopology`, `entries: tuple[CellMap, DomainMap]` | A mesh on `source` with coordinates pulled back from the selected cells of `parent` |
+| [`conormal(side_map, *reference_conormals)`](geometry.md#conormal)       |          | `side_map: SideMap`, `reference_conormals: tuple[AbstractExpression, ...]`       | `Conormal`                                                                          |
 
 ### Differentiation with respect to functions
 
