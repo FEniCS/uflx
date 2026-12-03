@@ -538,26 +538,25 @@ Restriction and tangential differentiation give different gradients:
 
 The example uses `physical_mesh` and `square_topology` of the
 [`Mesh`](#mesh) example and a function `topology_field` on `square_topology`.
-The diagonal has one interval slot, with an inclusion into each triangle:
+The diagonal has one interval slot. Using the triangle edge numbering from
+[the topology example](topology.md#sidemap), select its two incident edges
+on the topology to read `topology_field`.
 
 ```python
 reference_interval = ReferenceSimplex(1)
 diagonal = StaticTopology((reference_interval,), ((1, 2),))
-t = coordinate(reference_interval)[0]
-plus_inclusion = domain_map(reference_interval, tensor((Integer(1) - t, t)), reference_triangle)
-minus_inclusion = domain_map(reference_interval, tensor((Integer(0), t)), reference_triangle)
-```
-
-Use these inclusions to read the two traces and construct the physical edge:
-
-```python
-plus = side_map(diagonal, (square_topology[0], plus_inclusion))
-minus = side_map(diagonal, (square_topology[1], minus_inclusion))
+plus = side_map(diagonal, subentity(square_topology[0], dimension=1, local_entity=0))
+minus = side_map(diagonal, subentity(square_topology[1], dimension=1, local_entity=1))
 plus_trace = pull_back(topology_field, plus)
 minus_trace = pull_back(topology_field, minus)
 jump = plus_trace - minus_trace
+```
 
-plus_entry = (physical_mesh[0], plus_inclusion)
+Select the same edges on the physical mesh for geometry and physical traces.
+
+```python
+plus_entry = subentity(physical_mesh[0], dimension=1, local_entity=0)
+minus_entry = subentity(physical_mesh[1], dimension=1, local_entity=1)
 interface_mesh = side_domain(diagonal, plus_entry)
 ```
 
@@ -639,7 +638,7 @@ Continue with the square mesh and its diagonal. For a scalar field `u` on
 of `outward`, is:
 
 ```python
-minus_side = side_map(interface_mesh, (physical_mesh[1], minus_inclusion))
+minus_side = side_map(interface_mesh, minus_entry)
 field_gradient = gradient(u, physical_mesh)
 grad_plus = pull_back(field_gradient, plus_side)
 grad_minus = pull_back(field_gradient, minus_side)

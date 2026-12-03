@@ -156,24 +156,24 @@ def mesh_entries(mesh, reference):
 
 #### Worked edge inclusions
 
-The [topological-mesh walkthrough](../language/topology.md#sidemap) takes
-`inclusion_a` and `inclusion_b` as library inputs. For its two unit reference triangles, the
-library can construct them explicitly:
+The [topological-mesh walkthrough](../language/topology.md#sidemap) selects
+edge 0 of triangle A and edge 1 of triangle B with
+[`subentity`](../language/topology.md#selecting-a-subentity). The same selection on a
+one-cell topology gives the reference inclusion on its own.
 
 ```python
 K = ReferenceSimplex(2)
-I = ReferenceSimplex(1)
-t = coordinate(I)[0]
-
-# Source vertex order is 1 -> 2 in each parent cell.
-inclusion_a = domain_map(I, tensor((Integer(1) - t, t)), K)  # Cell A: diagonal edge.
-inclusion_b = domain_map(I, tensor((Integer(0), t)), K)      # Cell B: left edge.
+T = StaticTopology((K,), ((0, 1, 2),))
+_, inclusion_a = subentity(T[0], dimension=1, local_entity=0)
+_, inclusion_b = subentity(T[0], dimension=1, local_entity=1)
 ```
 
-At `t = 0`, `inclusion_a` reads `(1, 0)` and `inclusion_b` reads `(0, 0)` in their respective
-parent cells; both points have vertex label 1. At `t = 1`, both read `(0, 1)`,
-with label 2. The library's `static_side_map` constructs these inclusions from
-the vertex correspondence rather than requiring the caller to write formulae.
+In this library the two edges have local vertex orders (1, 2) and (0, 2).
+On the unit interval, the two inclusions therefore have parameterisations
+$A_a(t)=(1-t,t)$ and $A_b(t)=(0,t)$. With the vertex labels of the walkthrough,
+both map $t=0$ to the vertex labelled 1 and $t=1$ to the vertex labelled 2.
+Applying permutation 1 on an interval reverses the order by replacing $t$
+with $1-t$.
 
 For local fields $u_a(\xi,\eta)=\xi+2\eta$ and
 $u_b(\xi,\eta)=3\xi-\eta$, these inclusions give traces $1+t$ and $-t$,
