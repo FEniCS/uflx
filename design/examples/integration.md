@@ -318,7 +318,7 @@ the point mesh and restrict the field to it.
 
 ```python
 entries = mesh_entries(D, S_sides["inside"])
-P = side_domain(D, S, *entries)
+P = side_domain(S, *entries)
 inside = side_map(P, *entries)
 values = pull_back(pull_back(f, inside), cell_map(P, 0))
 total = integral(pull_back(f, inside), P)

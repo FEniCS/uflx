@@ -503,16 +503,16 @@ other `Divergence` and `Curl` lowers to its composition of `Gradient`.
 
 The optional helper constructs source geometry from a chosen relation. This
 choice is independent of subsequent restrictions into other parents.
-Supply one `(cell, inclusion)` pair per source slot, in slot order.
-Each `cell` must be a `CellMap` with `cell.parent == parent`. A bare slot
-number raises `TypeError`. A handle from a different mesh or from the
-parent topology raises `ValueError`, even if its slot number is valid.
+Supply at least one entry, with one `(cell, inclusion)` pair per source slot,
+in slot order. All cell handles must have the same physical mesh as their
+parent. Denote that mesh by `parent`. Empty entries, mixed parents and
+topology-owned handles raise `ValueError`. A bare slot number raises `TypeError`.
 The coordinate pull-back uses the corresponding `(parent.topology[cell.cell_slot], inclusion)`
 entries on `parent.topology`.
 
 | Free function | Overload | Takes | Returns |
 | ------------- | -------- | ----- | ------- |
-| `side_domain(parent, source, *entries)` | | `parent: Mesh`, `source: AbstractTopology`, `entries: tuple[CellMap, DomainMap]` | A mesh on `source` with coordinates pulled back from the selected cells of `parent` |
+| `side_domain(source, *entries)` | | `source: AbstractTopology`, `entries: tuple[CellMap, DomainMap]` | A mesh on `source` with coordinates pulled back from the selected cells of `parent` |
 
 Coordinate functions may be vector-valued or tensors of scalar functions.
 For a conforming interface, the library supplies parent-cell parameterisations
@@ -558,7 +558,7 @@ minus_trace = pull_back(topology_field, minus)
 jump = plus_trace - minus_trace
 
 plus_entry = (physical_mesh[0], plus_inclusion)
-interface_mesh = side_domain(physical_mesh, diagonal, plus_entry)
+interface_mesh = side_domain(diagonal, plus_entry)
 ```
 
 `plus` and `minus` read the two traces; `interface_mesh` takes its physical geometry from

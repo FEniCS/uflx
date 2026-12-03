@@ -422,7 +422,7 @@ class Measure:
             reference = mesh.boundary
         if reference is not None:
             entries = mesh_entries(mesh.domain, reference)
-            E = side_domain(mesh.domain, reference.source, *entries)
+            E = side_domain(reference.source, *entries)
             relation = side_map(E, *entries)
             integrand = restrict(integrand, E, relation)
         else:

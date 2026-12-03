@@ -35,9 +35,9 @@ diagonal = StaticTopology((I,), ((1, 2),))
 diagonal_sides = static_sides(diagonal, ((("+", square, 0), ("-", square, 1)),))
 D = create_mesh(x, euclidean_space(2))
 plus_entries = mesh_entries(D, diagonal_sides["+"])
-E = side_domain(D, diagonal, *plus_entries)
+E = side_domain(diagonal, *plus_entries)
 boundary_entries = mesh_entries(D, neumann_facets_sides["inside"])
-B = side_domain(D, neumann_facets, *boundary_entries)
+B = side_domain(neumann_facets, *boundary_entries)
 # The library supplies neumann_facets_sides["inside"] for the selected boundary.
 ```
 

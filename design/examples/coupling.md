@@ -34,7 +34,7 @@ The solver gives the coordinate function `x` the vertex values
 x = function(X_space, "x")
 D = create_mesh(x, euclidean_space(2))
 plus_entries = mesh_entries(D, diagonal_sides["+"])
-E = side_domain(D, diagonal, *plus_entries)
+E = side_domain(diagonal, *plus_entries)
 
 V_D = function_space(D, V.element)
 u, v = function(V_D, "u"), function(V_D, "v")
@@ -237,16 +237,16 @@ fluid_cells_sides = static_sides(fluid_cells, ((("inside", square, 0),),))
 solid_cells = StaticTopology((K,), ((1, 3, 2),))
 solid_cells_sides = static_sides(solid_cells, ((("inside", square, 1),),))
 
-F = side_domain(D, fluid_cells, *mesh_entries(D, fluid_cells_sides["inside"]))
-S = side_domain(D, solid_cells, *mesh_entries(D, solid_cells_sides["inside"]))
+F = side_domain(fluid_cells, *mesh_entries(D, fluid_cells_sides["inside"]))
+S = side_domain(solid_cells, *mesh_entries(D, solid_cells_sides["inside"]))
 
 interface = StaticTopology((I,), ((1, 2),))
 interface_sides = static_sides(interface, ((("fluid", fluid_cells, 0), ("solid", solid_cells, 0)),))
-G = side_domain(F, interface, *mesh_entries(F, interface_sides["fluid"]))
+G = side_domain(interface, *mesh_entries(F, interface_sides["fluid"]))
 
 inlet = StaticTopology((I,), ((2, 0),))
 inlet_sides = static_sides(inlet, ((("fluid", fluid_cells, 0),),))
-G_in = side_domain(F, inlet, *mesh_entries(F, inlet_sides["fluid"]))
+G_in = side_domain(inlet, *mesh_entries(F, inlet_sides["fluid"]))
 ```
 
 `interface` names the fluid and solid topologies. Restricting a field from
@@ -372,7 +372,7 @@ The library supplies `runtime_array` for solver data with no domain and
 
 ```python
 D3 = create_mesh(x3, euclidean_space(3))
-D1 = side_domain(D3, T1, *mesh_entries(D3, T1_sides["tissue"]))
+D1 = side_domain(T1, *mesh_entries(D3, T1_sides["tissue"]))
 V3_D = function_space(D3, V3.element)
 V1_D = function_space(D1, V1.element)
 
