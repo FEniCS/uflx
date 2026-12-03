@@ -84,14 +84,14 @@ r_cell = integral((f + lap_u) * v, D)
 # Interior-facet residual, shared by both cells.
 plus = side_map(E, facet_on_plus)
 minus = side_map(E, facet_on_minus)
-n_p = conormal(plus, reference_facet_normal(facet_on_plus))
-n_m = conormal(minus, reference_facet_normal(facet_on_minus))
+n_p = conormal(E, facet_on_plus)
+n_m = conormal(E, facet_on_minus)
 jump_n = (pull_back(grad_u, plus) @ n_p) + (pull_back(grad_u, minus) @ n_m)
 r_facets = integral(-half * jump_n * (pull_back(v, plus) + pull_back(v, minus)), E)
 
 # The Neumann residual on the boundary.
 inside = side_map(B, *neumann_facets_on_cells)
-n_B = conormal(inside, *(reference_facet_normal(facet) for facet in neumann_facets_on_cells))
+n_B = conormal(B, *neumann_facets_on_cells)
 dn_u = pull_back(grad_u, inside) @ n_B
 r_boundary = integral((pull_back(g, inside) - dn_u) * pull_back(v, inside), B)
 

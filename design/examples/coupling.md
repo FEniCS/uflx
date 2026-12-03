@@ -63,8 +63,8 @@ usual cell-size factor $1/h$.
 ```python
 import numpy as np
 
-n_p = conormal(plus, reference_facet_normal(facet_on_plus))
-n_m = conormal(minus, reference_facet_normal(facet_on_minus))
+n_p = conormal(E, facet_on_plus)
+n_m = conormal(E, facet_on_minus)
 jump_u = u_p * n_p + u_m * n_m
 jump_v = v_p * n_p + v_m * n_m
 avg_grad_u = (du_p + du_m) / Integer(2)
@@ -332,8 +332,8 @@ The interface is the image of the coordinate trace from `F`.
 The outward normals on this conforming interface point in opposite directions.
 
 ```python
-n_fluid = conormal(from_fluid, reference_facet_normal(facet_on_fluid))
-n_solid = conormal(from_solid, reference_facet_normal(facet_on_solid))
+n_fluid = conormal(G, facet_on_fluid)
+n_solid = conormal(G, facet_on_solid)
 ```
 
 Lowering follows the [facet example](#from-the-facet-integral-to-a-kernel):

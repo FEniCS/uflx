@@ -595,14 +595,15 @@ domain `A_i.parameter_domain` or `None`. The library supplies a nonzero vector
 orthogonal to the reference inclusion with its chosen orientation. Neither
 orthogonality nor nondegeneracy is established by shape validation.
 
-Reuse `facet_on_plus` from the trace example and supply a reference conormal
-pointing out of the first triangle:
+For selected facets the cell-library helper `conormal(source, *facets)`
+builds the side map, obtains each outward reference normal, and calls the core
+operation above. See the [library implementation](../examples/library.md#reference-orientation).
+Reuse `facet_on_plus` from the trace example:
 
 ```python
 plus_side = side_map(interface_mesh, facet_on_plus)
-reference_conormal = reference_facet_normal(facet_on_plus)
-outward = conormal(plus_side, reference_conormal)
-inward = conormal(plus_side, -reference_conormal)
+outward = conormal(interface_mesh, facet_on_plus)
+inward = -outward
 ```
 
 Both normals use the same evaluation map; only their orientation differs.
@@ -645,7 +646,7 @@ field_gradient = gradient(u, physical_mesh)
 grad_plus = pull_back(field_gradient, plus_side)
 grad_minus = pull_back(field_gradient, minus_side)
 
-outward_minus = conormal(minus_side, reference_facet_normal(facet_on_minus))
+outward_minus = conormal(interface_mesh, facet_on_minus)
 normal_jump = (grad_plus @ outward) + (grad_minus @ outward_minus)
 penalty = integral(normal_jump ** Integer(2), interface_mesh)
 ```

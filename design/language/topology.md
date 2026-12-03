@@ -309,10 +309,9 @@ a runtime edge number on a triangle always selects a reference interval.
 
 Pass the selection directly to [`side_map`](#sidemap) or, for a physical parent,
 [`side_domain`](geometry.md#side-domains). To work in reference coordinates
-alone, use the selection’s `inclusion`. The Basix library supplies
-`reference_facet_normal(selection)` for a codimension-one selection. It returns
-the outward unit normal in parent reference coordinates. Reversing the facet
-parameterisation preserves this normal.
+alone, use the selection’s `inclusion`. For a selected facet, the cell library supplies
+`conormal(source, selection)` to compute the physical outward unit conormal.
+Reversing the facet parameterisation preserves its outward direction.
 
 A whole-cell selection is just its handle, for example `mesh[0]`. The source
 slot must have the same reference cell, including its reference coordinates.

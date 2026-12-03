@@ -198,6 +198,17 @@ def reference_facet_normal(facet):
 
 This implementation assumes a nondegenerate affine facet. Basix supplies the
 same unit normal from the local facet number carried by the selection.
+The cell library combines its lookup with the core physical mapping operation:
+
+```python
+from uflx.geometry import conormal as core_conormal
+
+def conormal(source, *facets):
+    side = side_map(source, *facets)
+    return core_conormal(side, *(reference_facet_normal(facet) for facet in facets))
+```
+
+The Basix implementation is available as `uflx_basix.facets.conormal`.
 
 ## The unit simplex as a reference cell
 
@@ -264,7 +275,6 @@ from uflx import (
     index,
     index_sum,
     integral,
-    conormal,
     pull_back,
     side_domain,
     side_map,
@@ -365,7 +375,7 @@ def restrict(obj, relation, entries):
     # mesh are pulled back to E, and the facet normal of the mesh becomes the
     # normal of E.
     if is_facet_normal(obj):
-        return conormal(relation, *(reference_facet_normal(facet) for facet in entries))
+        return conormal(relation.source, *entries)
     if isinstance(obj, tuple):
         return tuple(restrict(item, relation, entries) for item in obj)
     if not isinstance(obj, AbstractExpression) or obj.domain is None:
