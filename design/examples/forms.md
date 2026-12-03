@@ -307,12 +307,11 @@ boundary_facets = tuple(
     for parent, edge, permutation in ((0, 2, 0), (1, 2, 0), (1, 0, 0), (0, 1, 1))
 )
 lower = StaticTopology((K,), ((0, 1, 2),))
-lower_cell = (D[0], domain_map(K, coordinate(K), K))
 left = StaticTopology((I,), ((2, 0),))
 left_facet = boundary_facets[3]  # The last boundary edge runs from vertex 2 to vertex 0.
 ```
 
-Each marker stores a source topology and its ordered selections or explicit cell inclusions.
+Each marker stores a source topology and its ordered cell or facet selections.
 The layer wraps these in a mesh and marker dictionaries. Its user code sees
 the familiar spaces, coefficients and measures:
 
@@ -339,7 +338,7 @@ u, v = TrialFunction(V), TestFunction(V)
 f, q = Coefficient(V, "f"), Coefficient(W, "q")
 kappa = Constant("kappa")
 n = FacetNormal(mesh)
-dx = Measure("dx", domain=mesh, subdomain_data={1: (lower, (lower_cell,))})
+dx = Measure("dx", domain=mesh, subdomain_data={1: (lower, (D[0],))})
 ds = Measure("ds", domain=mesh, subdomain_data={1: (left, (left_facet,))})
 
 a = kappa * inner(grad(u), grad(v)) * dx

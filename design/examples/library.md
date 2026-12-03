@@ -124,19 +124,22 @@ def static_side_map(parent, source, *parent_slots):
     for i, j in enumerate(parent_slots):
         F, K = S.cell_types[i], T.cell_types[j]
         positions = tensor(tuple(K.vertices[T.cells[j].index(v)] for v in S.cells[i]))
-        entries.append((parent[j], domain_map(F, affine_map(F, positions), K)))
+        entries.append(cell_inclusion(parent[j], affine_map(F, positions)))
     return side_map(source, *entries)
 ```
 
 To use a reference relation on a physical mesh, check its parent topology
 before looking up the physical cell handles. The resulting entries can be
-passed to both `side_domain` and `side_map`.
+passed to both `side_domain` and `side_map` for the same source topology.
 
 ```python
 def mesh_entries(mesh, reference):
     if reference.parent != mesh.topology:
         raise ValueError("The reference relation must belong to the mesh topology.")
-    return tuple((mesh[cell.cell_slot], inclusion) for cell, inclusion in reference.entries)
+    return tuple(
+        cell_inclusion(mesh[cell.cell_slot], inclusion.parameterisation)
+        for cell, inclusion in reference.entries
+    )
 ```
 
 #### Worked edge inclusions

@@ -503,8 +503,8 @@ other `Divergence` and `Curl` lowers to its composition of `Gradient`.
 
 The optional helper constructs source geometry from a chosen relation. This
 choice is independent of subsequent restrictions into other parents.
-Supply one entry per source slot, in slot order, with at least one entry. Each
-entry is a subentity selection or an explicit `(cell, inclusion)` pair.
+Supply one entry per source slot, in slot order, with at least one entry. The
+entries use the same selections as [`side_map`](topology.md#sidemap).
 All cell handles must have the same physical mesh as their
 parent. Denote that mesh by `parent`. Empty entries, mixed parents and
 topology-owned handles raise `ValueError`. A bare slot number raises `TypeError`.
@@ -513,7 +513,7 @@ entries on `parent.topology`.
 
 | Free function | Overload | Takes | Returns |
 | ------------- | -------- | ----- | ------- |
-| `side_domain(source, *entries)` | | `source: AbstractTopology`, one subentity selection or `(CellMap, DomainMap)` pair per source slot | A mesh on `source` with coordinates pulled back from the selected cells of `parent` |
+| `side_domain(source, *entries)` | | `source: AbstractTopology`, one side-map entry per source slot | A mesh on `source` with coordinates pulled back from the selected cells of `parent` |
 
 Coordinate functions may be vector-valued or tensors of scalar functions.
 For a conforming interface, the library supplies parent-cell parameterisations

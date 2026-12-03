@@ -235,9 +235,8 @@ uses the parent coordinate map:
 ```python
 fluid_cells = StaticTopology((K,), ((0, 1, 2),))
 solid_cells = StaticTopology((K,), ((1, 3, 2),))
-identity = domain_map(K, coordinate(K), K)
-F = side_domain(fluid_cells, (D[0], identity))
-S = side_domain(solid_cells, (D[1], identity))
+F = side_domain(fluid_cells, D[0])
+S = side_domain(solid_cells, D[1])
 
 interface = StaticTopology((I,), ((1, 2),))
 facet_on_fluid = subentity(F[0], dimension=1, local_entity=0)
@@ -462,7 +461,7 @@ and `P = ReferenceSimplex(0)`. Each example describes a local configuration.
   `subentity(B[0], dimension=0, local_entity=1)` and `subentity(B[1], dimension=0, local_entity=0)`.
 - To read from both a parent mesh and its boundary submesh, use the parent facet
   selection for the first side map. For a whole interval cell of the submesh
-  `M`, the second map takes the explicit pair `(M[0], domain_map(I, coordinate(I), I))`.
+  `M`, pass `M[0]` directly to the second side map.
 - For a periodic interface, select a facet in each parent. The two inclusions
   can have physical images separated by a period.
 - A triangle–quadrilateral interface has

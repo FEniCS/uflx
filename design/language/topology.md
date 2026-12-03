@@ -313,8 +313,16 @@ alone, use the selection’s `inclusion`. The Basix library supplies
 `reference_facet_normal(selection)` for a codimension-one selection. It returns
 the outward unit normal in parent reference coordinates. Reversing the facet
 parameterisation preserves this normal.
-A general map such as a cut through the cell interior can still supply an
-entry `(cell, inclusion)` using an explicit [`DomainMap`](#domainmap).
+
+A whole-cell selection is just its handle, for example `mesh[0]`. The source
+slot must have the same reference cell, including its reference coordinates.
+For an interior point or a cut, `cell_inclusion(mesh[0], xi)` supplies the
+parent reference coordinates. If the source slot has reference cell $F$ and
+the parent has reference cell $K$, the resulting inclusion is
+`domain_map(F, xi, K)`. A point can use a domain-independent position. A cut
+can use a parameterisation varying over $F$. When the side map is built,
+`xi` must be a real vector of shape `(K.dimension,)`, with domain $F$ or
+`None`, no argument spaces and no free indices.
 
 ### `SideMap`
 
@@ -339,10 +347,14 @@ topology determines its reference cells.
 
 | Free function | Overload | Takes | Returns |
 | ------------- | -------- | ----- | ------- |
-| `side_map(source, *entries)` | | `source: AbstractTopology \| Mesh`, one subentity selection or `(CellMap, DomainMap)` pair per source slot | A `SideMap` on `source` |
+| `cell_inclusion(cell, parameterisation)` | | `cell: CellMap`, `parameterisation: AbstractExpression` | A selection mapping a source slot into `cell` |
+| `side_map(source, *entries)` | | `source: AbstractTopology \| Mesh`, one whole cell, subentity, parameterised inclusion, or explicit map pair per source slot | A `SideMap` on `source` |
 
-The factory stores each selection as `(selection.cell, selection.inclusion)`
-in the node’s `entries` tuple. Explicit pairs are stored directly. The first cell determines `parent`.
+The factory stores each selection as a `(cell, inclusion)` pair in the node’s
+`entries` tuple. A whole cell uses the identity inclusion. A subentity supplies
+its oriented inclusion. A parameterised selection takes its source reference
+cell from the corresponding slot. An explicit `(CellMap, DomainMap)` pair
+is stored directly. The first cell determines `parent`.
 Names for the handles are ordinary Python bindings, not part of map identity.
 
 Continue with one interval slot for the edge, ordered from vertex label 1

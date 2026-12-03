@@ -282,15 +282,15 @@ and 7 on cell 1. These snippets describe symbolic values, not numerical
 execution by the core:
 
 ```python
-f0 = pull_back(f, D[0])
-f1 = pull_back(f, D[1])
-midpoint = domain_map(euclidean_space(0), tensor((Float(0.5),)), K)
-right_endpoint = subentity(D[0], dimension=0, local_entity=1).inclusion
-left_endpoint = subentity(D[1], dimension=0, local_entity=0).inclusion
+point = StaticTopology((ReferenceSimplex(0),), ((0,),))
+xi = tensor((Float(0.5),))
+midpoint = cell_inclusion(D[0], xi)
+right_endpoint = subentity(D[0], dimension=0, local_entity=1)
+left_endpoint = subentity(D[1], dimension=0, local_entity=0)
 
-pull_back(f0, midpoint)  # Physical coordinate 0.5; value 2.
-pull_back(f0, right_endpoint)  # Physical coordinate 1; value 2.
-pull_back(f1, left_endpoint)  # Physical coordinate 1; value 7.
+pull_back(f, side_map(point, midpoint))        # Physical coordinate 0.5; value 2.
+pull_back(f, side_map(point, right_endpoint))  # Physical coordinate 1; value 2.
+pull_back(f, side_map(point, left_endpoint))   # Physical coordinate 1; value 7.
 ```
 
 The last two expressions are the two traces at the interface. Physical
@@ -300,10 +300,10 @@ For a mesh `D_overlap` whose two cells both occupy $[0, 1]$, let $g$ again
 have values 2 and 7 on the respective cells:
 
 ```python
-g0 = pull_back(g, D_overlap[0])
-g1 = pull_back(g, D_overlap[1])
-pull_back(g0, midpoint)  # Physical coordinate 0.5; value 2.
-pull_back(g1, midpoint)  # Physical coordinate 0.5; value 7.
+from_first = side_map(point, cell_inclusion(D_overlap[0], xi))
+from_second = side_map(point, cell_inclusion(D_overlap[1], xi))
+pull_back(g, from_first)   # Physical coordinate 0.5; value 2.
+pull_back(g, from_second)  # Physical coordinate 0.5; value 7.
 ```
 
 The physical and reference coordinates coincide, but the selected cells differ.
@@ -312,14 +312,14 @@ The physical and reference coordinates coincide, but the selected cells differ.
 
 Let `D` be a mesh with topology `T` and `f` a field on `D`. A fixed local
 collection of points may have a topology `S` with one zero-dimensional slot per
-point. In source-slot order, the library supplies `point_inclusions`, one
-`(parent_slot, inclusion)` pair per point. Each inclusion maps its reference
-point into the parent reference cell and can select a point in the cell interior.
+point. In source-slot order, the library supplies each point’s parent slot and
+position `xi` in that cell’s reference coordinates. A position can be a
+runtime vector with one component per parent reference dimension.
 
 ```python
-entries = tuple((D[parent], inclusion) for parent, inclusion in point_inclusions)
-P = side_domain(S, *entries)
-inside = side_map(P, *entries)
+points = tuple(cell_inclusion(D[parent], xi) for parent, xi in point_positions)
+P = side_domain(S, *points)
+inside = side_map(P, *points)
 values = pull_back(pull_back(f, inside), P[0])
 total = integral(pull_back(f, inside), P)
 ```
