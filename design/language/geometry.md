@@ -503,8 +503,9 @@ other `Divergence` and `Curl` lowers to its composition of `Gradient`.
 
 The optional helper constructs source geometry from a chosen relation. This
 choice is independent of subsequent restrictions into other parents.
-Supply at least one entry, with one `(cell, inclusion)` pair per source slot,
-in slot order. All cell handles must have the same physical mesh as their
+Supply one entry per source slot, in slot order, with at least one entry. Each
+entry is a subentity selection or an explicit `(cell, inclusion)` pair.
+All cell handles must have the same physical mesh as their
 parent. Denote that mesh by `parent`. Empty entries, mixed parents and
 topology-owned handles raise `ValueError`. A bare slot number raises `TypeError`.
 The coordinate pull-back uses the corresponding `(parent.topology[cell.cell_slot], inclusion)`
@@ -512,7 +513,7 @@ entries on `parent.topology`.
 
 | Free function | Overload | Takes | Returns |
 | ------------- | -------- | ----- | ------- |
-| `side_domain(source, *entries)` | | `source: AbstractTopology`, `entries: tuple[CellMap, DomainMap]` | A mesh on `source` with coordinates pulled back from the selected cells of `parent` |
+| `side_domain(source, *entries)` | | `source: AbstractTopology`, one subentity selection or `(CellMap, DomainMap)` pair per source slot | A mesh on `source` with coordinates pulled back from the selected cells of `parent` |
 
 Coordinate functions may be vector-valued or tensors of scalar functions.
 For a conforming interface, the library supplies parent-cell parameterisations
@@ -599,7 +600,7 @@ pointing out of the first triangle:
 
 ```python
 plus_side = side_map(interface_mesh, facet_on_plus)
-reference_conormal = tensor((Integer(1), Integer(1)))
+reference_conormal = reference_facet_normal(facet_on_plus)
 outward = conormal(plus_side, reference_conormal)
 inward = conormal(plus_side, -reference_conormal)
 ```

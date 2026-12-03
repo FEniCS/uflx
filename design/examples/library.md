@@ -164,8 +164,8 @@ one-cell topology gives the reference inclusion on its own.
 ```python
 K = ReferenceSimplex(2)
 T = StaticTopology((K,), ((0, 1, 2),))
-_, inclusion_a = subentity(T[0], dimension=1, local_entity=0)
-_, inclusion_b = subentity(T[0], dimension=1, local_entity=1)
+inclusion_a = subentity(T[0], dimension=1, local_entity=0).inclusion
+inclusion_b = subentity(T[0], dimension=1, local_entity=1).inclusion
 ```
 
 In this library the two edges have local vertex orders (1, 2) and (0, 2).

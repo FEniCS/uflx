@@ -288,10 +288,10 @@ Each source slot selects a parent slot and a reference inclusion.
 ### Selecting a subentity
 
 The cell library supplies `subentity(cell, dimension, local_entity, permutation=0)`.
-It represents the selected, oriented subentity by a pair `(cell, inclusion)`
-of type `tuple[CellMap, DomainMap]`.
-Pass a cell handle from either a topology or a physical mesh, such as `T[0]`
-or `mesh[0]`. The first component is that same handle.
+It returns an oriented selection. Its `cell` is the supplied cell handle from a
+topology or mesh, such as `T[0]` or `mesh[0]`. Its `inclusion` is the reference
+map into that cell. The selection retains the local entity number used for
+both the inclusion and the reference facet normal.
 
 `dimension` is an integer with `0 <= dimension < cell.reference_cell.dimension`.
 `local_entity` selects an entity among those of that dimension in the library's
@@ -307,9 +307,12 @@ It can accept scalar integer selectors supplied at evaluation, provided the
 reference cell $F$ is determined when the subentity is selected. For example,
 a runtime edge number on a triangle always selects a reference interval.
 
-Pass the pair directly to [`side_map`](#sidemap) or, for a physical parent,
+Pass the selection directly to [`side_map`](#sidemap) or, for a physical parent,
 [`side_domain`](geometry.md#side-domains). To work in reference coordinates
-alone, select the cell of a one-slot topology and unpack the inclusion.
+alone, use the selection’s `inclusion`. The Basix library supplies
+`reference_facet_normal(selection)` for a codimension-one selection. It returns
+the outward unit normal in parent reference coordinates. Reversing the facet
+parameterisation preserves this normal.
 A general map such as a cut through the cell interior can still supply an
 entry `(cell, inclusion)` using an explicit [`DomainMap`](#domainmap).
 
@@ -336,10 +339,10 @@ topology determines its reference cells.
 
 | Free function | Overload | Takes | Returns |
 | ------------- | -------- | ----- | ------- |
-| `side_map(source, *entries)` | | `source: AbstractTopology \| Mesh`, `entries: tuple[CellMap, DomainMap]` | `SideMap(source, entries)` |
+| `side_map(source, *entries)` | | `source: AbstractTopology \| Mesh`, one subentity selection or `(CellMap, DomainMap)` pair per source slot | A `SideMap` on `source` |
 
-The factory packs the supplied `(cell, inclusion)` pairs into the node’s
-`entries` tuple. The first cell determines `parent`.
+The factory stores each selection as `(selection.cell, selection.inclusion)`
+in the node’s `entries` tuple. Explicit pairs are stored directly. The first cell determines `parent`.
 Names for the handles are ordinary Python bindings, not part of map identity.
 
 Continue with one interval slot for the edge, ordered from vertex label 1
@@ -426,8 +429,8 @@ jump_on_I = pull_back(jump, edge)        # Their difference, on I.
 Equivalently, select the parent cell first and apply its reference inclusion:
 
 ```python
-_, inclusion_a = facet_on_a
-_, inclusion_b = facet_on_b
+inclusion_a = facet_on_a.inclusion
+inclusion_b = facet_on_b.inclusion
 u_a_on_I = pull_back(u_a, inclusion_a)
 u_b_on_I = pull_back(u_b, inclusion_b)
 ```

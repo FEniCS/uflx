@@ -81,7 +81,7 @@ r_cell = integral((f + lap_u) * v, D)
 # Interior-facet residual, shared by both cells.
 plus = side_map(E, facet_on_plus)
 minus = side_map(E, facet_on_minus)
-n = outward_normal(plus)
+n = conormal(plus, reference_facet_normal(facet_on_plus))
 jump_n = index_sum((pull_back(grad_u, plus)[i] - pull_back(grad_u, minus)[i]) * n[i], (i,))
 r_facets = integral(-half * jump_n * (pull_back(v, plus) + pull_back(v, minus)), E)
 

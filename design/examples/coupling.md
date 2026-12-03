@@ -64,7 +64,7 @@ usual cell-size factor $1/h$.
 import numpy as np
 
 i = index("i")
-n = outward_normal(plus)
+n = conormal(plus, reference_facet_normal(facet_on_plus))
 half = Integer(1) / Integer(2)
 jump_u, jump_v = u_p - u_m, v_p - v_m
 avg_dn_u = half * index_sum((du_p[i] + du_m[i]) * n[i], (i,))
@@ -138,12 +138,10 @@ facet_cell = cell_map(E, 0)
 form(integral(pull_back(f, facet_cell) * density(facet_cell), I), (v, u))
 ```
 
-The relation entries identify the local parents and supply the maps
-and normals. For example, the `"+"` trace lowers through:
+The relation entries identify the local parents and supply their inclusions. For example, the `"+"` trace lowers through:
 
 ```python
 (C_p, A_p), = plus_T.entries
-m_p = outward_conormals(plus_T)[0]
 pull_back(pull_back(u_ref, C_p), A_p)
 ```
 
@@ -194,8 +192,8 @@ mixed = StaticTopology((K, Q), ((0, 1, 2), (1, 3, 4, 2)))
 edge = StaticTopology((I,), ((1, 2),))
 facet_on_plus = subentity(mixed[0], dimension=1, local_entity=0)
 facet_on_minus = subentity(mixed[1], dimension=1, local_entity=3, permutation=1)
-plus_cell, A_plus = facet_on_plus
-minus_cell, A_minus = facet_on_minus
+plus_cell, A_plus = facet_on_plus.cell, facet_on_plus.inclusion
+minus_cell, A_minus = facet_on_minus.cell, facet_on_minus.inclusion
 ```
 
 The inclusions are $A_+(t)=(1-t,t)$ into `K` and $A_-(t)=(0,t)$ into `Q`.
