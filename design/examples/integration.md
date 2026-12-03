@@ -207,7 +207,7 @@ core:
 | Input | Meaning |
 | ----- | ------- |
 | `RuntimeExtent(label)` | An `AbstractExtent` known at run time. |
-| `runtime_array(label, shape, dtype=...)` | A domain-independent input whose buffer must match the declared shape and NumPy dtype. Integer entries can select components, for example `normals[local_facet[0]]` with `local_facet = runtime_array("facet", (1,), dtype=np.int32)`. |
+| `runtime_array(label, shape, dtype=...)` | A domain-independent input whose buffer must match the declared shape and NumPy dtype. Integer entries can select components, for example `values[permutation[0]]` with `permutation = runtime_array("permutation", (1,), dtype=np.int32)`. |
 
 Using NumPy scalar types, the cut-cell integral is
 
@@ -246,7 +246,7 @@ material values at the corresponding physical points:
 ```python
 K = ReferenceSimplex(2)
 D = create_mesh(x, euclidean_space(2))
-cells = cell_map(D, 0)
+cells = D[0]
 q = index("q")
 points = runtime_array("points", (3, 2), dtype=np.float64)
 weights = runtime_array("weights", (3,), dtype=np.float64)
@@ -282,8 +282,8 @@ and 7 on cell 1. These snippets describe symbolic values, not numerical
 execution by the core:
 
 ```python
-f0 = pull_back(f, cell_map(D, 0))
-f1 = pull_back(f, cell_map(D, 1))
+f0 = pull_back(f, D[0])
+f1 = pull_back(f, D[1])
 midpoint = domain_map(euclidean_space(0), tensor((Float(0.5),)), K)
 right_endpoint = subentity(D[0], dimension=0, local_entity=1).inclusion
 left_endpoint = subentity(D[1], dimension=0, local_entity=0).inclusion
@@ -300,8 +300,8 @@ For a mesh `D_overlap` whose two cells both occupy $[0, 1]$, let $g$ again
 have values 2 and 7 on the respective cells:
 
 ```python
-g0 = pull_back(g, cell_map(D_overlap, 0))
-g1 = pull_back(g, cell_map(D_overlap, 1))
+g0 = pull_back(g, D_overlap[0])
+g1 = pull_back(g, D_overlap[1])
 pull_back(g0, midpoint)  # Physical coordinate 0.5; value 2.
 pull_back(g1, midpoint)  # Physical coordinate 0.5; value 7.
 ```
@@ -312,15 +312,15 @@ The physical and reference coordinates coincide, but the selected cells differ.
 
 Let `D` be a mesh with topology `T` and `f` a field on `D`. A fixed local
 collection of points may have a topology `S` with one zero-dimensional slot per
-point. The library relation `S_sides["inside"]` supplies each parent slot and
-reference-point inclusion. Use the same physical cell handles to construct
-the point mesh and restrict the field to it.
+point. In source-slot order, the library supplies `point_inclusions`, one
+`(parent_slot, inclusion)` pair per point. Each inclusion maps its reference
+point into the parent reference cell and can select a point in the cell interior.
 
 ```python
-entries = mesh_entries(D, S_sides["inside"])
+entries = tuple((D[parent], inclusion) for parent, inclusion in point_inclusions)
 P = side_domain(S, *entries)
 inside = side_map(P, *entries)
-values = pull_back(pull_back(f, inside), cell_map(P, 0))
+values = pull_back(pull_back(f, inside), P[0])
 total = integral(pull_back(f, inside), P)
 ```
 

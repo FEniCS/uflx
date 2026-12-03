@@ -56,35 +56,34 @@ du_p, du_m = pull_back(grad_u, plus), pull_back(grad_u, minus)
 dv_p, dv_m = pull_back(grad_v, plus), pull_back(grad_v, minus)
 ```
 
-Use the normal out of the `"+"` cell for both averaged normal derivatives.
+Use each cell’s outward normal for the vector jumps and take the arithmetic mean of the two gradients.
 `alpha` is the supplied scalar penalty for this local facet, including the
 usual cell-size factor $1/h$.
 
 ```python
 import numpy as np
 
-i = index("i")
-n = conormal(plus, reference_facet_normal(facet_on_plus))
-half = Integer(1) / Integer(2)
-jump_u, jump_v = u_p - u_m, v_p - v_m
-avg_dn_u = half * index_sum((du_p[i] + du_m[i]) * n[i], (i,))
-avg_dn_v = half * index_sum((dv_p[i] + dv_m[i]) * n[i], (i,))
+n_p = conormal(plus, reference_facet_normal(facet_on_plus))
+n_m = conormal(minus, reference_facet_normal(facet_on_minus))
+jump_u = u_p * n_p + u_m * n_m
+jump_v = v_p * n_p + v_m * n_m
+avg_grad_u = (du_p + du_m) / Integer(2)
+avg_grad_v = (dv_p + dv_m) / Integer(2)
 alpha = runtime_array("alpha", (), dtype=np.float64)
 
-f = -avg_dn_u * jump_v - jump_u * avg_dn_v + alpha * jump_u * jump_v
+f = -(avg_grad_u @ jump_v) - (avg_grad_v @ jump_u) + alpha * (jump_u @ jump_v)
 a_facet = form(integral(f, E), (v, u))
 ```
 
 `a_facet` binds the functions `v` and `u` on `D`. Its integrand has
 domain `E` and no free indices. The package supplies the two cells' local
-inputs and the facet penalty for each kernel call. Swapping the sides negates the normal and both jumps,
-leaving every term unchanged.
+inputs and the facet penalty for each kernel call. Swapping the two cells exchanges the summands in each vector jump and gradient average.
 
 For this square, the reference-facet inclusions are
 $A_+(t) = (1-t, t)$ and $A_-(t) = (0, t)$. Both select the physical point
 $(1-t, t)$. The cell Jacobians are $J_+ = I_2$ and
-$J_- = \begin{pmatrix}0 & -1 \\ 1 & 1\end{pmatrix}$, so the normal is
-$(1,1)/\sqrt{2}$ and the facet density is $\sqrt{2}$.
+$J_- = \begin{pmatrix}0 & -1 \\ 1 & 1\end{pmatrix}$, so the outward normals are
+$n_+=(1,1)/\sqrt{2}$ and $n_-=-n_+$. The facet density is $\sqrt{2}$.
 
 ### Evaluating a trace
 
@@ -134,7 +133,7 @@ diagonal, leaving the jump at each point unchanged.
 interval, without a cell-index sum:
 
 ```python
-facet_cell = cell_map(E, 0)
+facet_cell = E[0]
 form(integral(pull_back(f, facet_cell) * density(facet_cell), I), (v, u))
 ```
 
@@ -153,7 +152,7 @@ parent Jacobian evaluated at $A_+(t)$ and $\hat m_+$ the reference normal.
 | ----------------- | ------------------------ |
 | `u_p` | $\hat u_+(A_+(t))$ |
 | `du_p` | $J_+^{-T}\widehat\nabla\hat u_+(A_+(t))$ |
-| `n` | $J_+^{-T}\hat m_+ / \lvert J_+^{-T}\hat m_+\rvert$ |
+| `n_p` | $J_+^{-T}\hat m_+ / \lvert J_+^{-T}\hat m_+\rvert$ |
 | `alpha` | Supplied scalar local penalty |
 
 The minus trace uses slot 1 and its own inclusion. The resulting form is
@@ -163,7 +162,7 @@ kernel. Neighbour lookup and mesh iteration are outside the expression.
 
 ### Variations
 
-- A computed cell size can use `B_p = cell_map(D, 0)` and
+- A computed cell size can use `B_p = D[0]` and
   `integral(density(B_p), K)`. Alternatively supply the parent's size as
   a scalar local input.
 - Restricting values alone needs no physical mesh:
@@ -174,7 +173,7 @@ kernel. Neighbour lookup and mesh iteration are outside the expression.
 
 ```{dropdown} Legacy UFL
 This is the `dS` form
-`-avg(dot(grad(u), n)) * jump(v) * dS - jump(u) * avg(dot(grad(v), n)) * dS + alpha / h * jump(u) * jump(v) * dS`.
+`(-dot(avg(grad(u)), jump(v, n)) - dot(avg(grad(v)), jump(u, n)) + alpha * dot(jump(u, n), jump(v, n))) * dS`, with the same scaled penalty `alpha` as above.
 Here the side maps make restriction explicit; jumps and averages are ordinary
 arithmetic on the traces.
 ```
@@ -192,21 +191,21 @@ mixed = StaticTopology((K, Q), ((0, 1, 2), (1, 3, 4, 2)))
 edge = StaticTopology((I,), ((1, 2),))
 facet_on_plus = subentity(mixed[0], dimension=1, local_entity=0)
 facet_on_minus = subentity(mixed[1], dimension=1, local_entity=3, permutation=1)
-plus_cell, A_plus = facet_on_plus.cell, facet_on_plus.inclusion
-minus_cell, A_minus = facet_on_minus.cell, facet_on_minus.inclusion
+plus = side_map(edge, facet_on_plus)
+minus = side_map(edge, facet_on_minus)
 ```
 
 The inclusions are $A_+(t)=(1-t,t)$ into `K` and $A_-(t)=(0,t)$ into `Q`.
 For a library field `u` on `mixed`, its two traces are:
 
 ```python
-u_plus = pull_back(pull_back(u, plus_cell), A_plus)
-u_minus = pull_back(pull_back(u, minus_cell), A_minus)
+u_plus = pull_back(u, plus)
+u_minus = pull_back(u, minus)
 jump = u_plus - u_minus
 ```
 
-Both have domain `I`, although their parent bases and local coefficient
-counts can differ. For instance, parent coordinate maps $x_+(r,s)=(r,s)$
+Both traces live on the one-slot topology `edge`, whose reference cell is `I`.
+The parent bases and local coefficient counts can differ. For instance, parent coordinate maps $x_+(r,s)=(r,s)$
 and $x_-(r,s)=(1+r-s,r+s)$ pair both sides at $(1-t,t)$.
 The SIPG construction above uses the corresponding physical local mesh and
 side domain unchanged. A library constructs the required configurations from
@@ -235,12 +234,10 @@ uses the parent coordinate map:
 
 ```python
 fluid_cells = StaticTopology((K,), ((0, 1, 2),))
-fluid_cells_sides = static_sides(fluid_cells, ((("inside", square, 0),),))
 solid_cells = StaticTopology((K,), ((1, 3, 2),))
-solid_cells_sides = static_sides(solid_cells, ((("inside", square, 1),),))
-
-F = side_domain(fluid_cells, *mesh_entries(D, fluid_cells_sides["inside"]))
-S = side_domain(solid_cells, *mesh_entries(D, solid_cells_sides["inside"]))
+identity = domain_map(K, coordinate(K), K)
+F = side_domain(fluid_cells, (D[0], identity))
+S = side_domain(solid_cells, (D[1], identity))
 
 interface = StaticTopology((I,), ((1, 2),))
 facet_on_fluid = subentity(F[0], dimension=1, local_entity=0)
@@ -333,8 +330,14 @@ added; tuple arguments bind functions on all three topologies. No field is
 extended by zero onto the parent mesh.
 
 The interface is the image of the coordinate trace from `F`.
-`outward_normal(from_fluid)` points out of the fluid, and `outward_normal(from_solid)` is
-its negative. Lowering follows the [facet example](#from-the-facet-integral-to-a-kernel):
+The outward normals on this conforming interface point in opposite directions.
+
+```python
+n_fluid = conormal(from_fluid, reference_facet_normal(facet_on_fluid))
+n_solid = conormal(from_solid, reference_facet_normal(facet_on_solid))
+```
+
+Lowering follows the [facet example](#from-the-facet-integral-to-a-kernel):
 the coupling kernel reads the fluid and solid reference bases on their
 respective cells and the multiplier basis on the facet. The package chooses the cells to pack; the side-map entries distinguish
 their local roles.
@@ -367,15 +370,19 @@ network.
 
 The library supplies a tetrahedral topology `T3`, its coordinate function
 `x3` of value shape `(3,)`, and a topology `T1` of `ReferenceSimplex(1)`
-segments, and a dictionary `T1_sides` whose `"tissue"` relation selects a
-tetrahedral parent and reference-edge inclusion for each segment.
+segments. In segment-slot order, `segment_incidences` gives the parent slot,
+local edge number and permutation for each segment.
 `V3` and `V1` are real scalar continuous Lagrange spaces on `T3` and `T1`.
 The library supplies `runtime_array` for solver data with no domain and
 `runtime_extent` for sizes known at run time.
 
 ```python
 D3 = create_mesh(x3, euclidean_space(3))
-D1 = side_domain(T1, *mesh_entries(D3, T1_sides["tissue"]))
+edges_on_tissue = tuple(
+    subentity(D3[parent], dimension=1, local_entity=edge, permutation=permutation)
+    for parent, edge, permutation in segment_incidences
+)
+D1 = side_domain(T1, *edges_on_tissue)
 V3_D = function_space(D3, V3.element)
 V1_D = function_space(D1, V1.element)
 
@@ -391,7 +398,7 @@ grad_q1 = gradient(q1, D1)
 tissue = integral(index_sum(grad_p3[m] * grad_q3[m], (m,)), D3)
 vessel = integral(index_sum(grad_p1[m] * grad_q1[m], (m,)), D1)
 
-from_tissue = side_map(D1, *mesh_entries(D3, T1_sides["tissue"]))
+from_tissue = side_map(D1, *edges_on_tissue)
 p3_1, q3_1 = pull_back(p3, from_tissue), pull_back(q3, from_tissue)
 exchange = beta * (p1 - p3_1) * (q1 - q3_1)
 coupling = integral(exchange, D1)
@@ -430,7 +437,7 @@ and supplies their reference positions. A local sampling kernel evaluates:
 
 ```python
 R = domain_map(euclidean_space(0), positions[l], K3)
-p_samples = pull_back(pull_back(p3, cell_map(T3, 0)), R)
+p_samples = pull_back(pull_back(p3, D3[0]), R)
 weighted_samples = weights[l] * p_samples
 ```
 
@@ -446,24 +453,26 @@ not select a cell, and core lowering performs no point-location search.
 Use reference cells `K = ReferenceSimplex(2)`, `I = ReferenceSimplex(1)`
 and `P = ReferenceSimplex(0)`. Each example describes a local configuration.
 
-- A boundary facet has types `(I,)` and sides `((("inside", T, 0),),)`
-  into a one-triangle configuration `T`.
-- An interior facet has sides `((("+", T, 0), ("-", T, 1)),)` into
-  a two-triangle configuration `T` with types `(K, K)`.
-- A corner shared by two boundary edges has types `(P,)` and sides
-  `((("+", B, 0), ("-", B, 1)),)`, where `B` contains two interval slots.
-- A local boundary submesh `M` can be paired with a parent through
-  `((("mesh", T, 0), ("submesh", M, 0)),)`.
-- A periodic interface names two parent slots and supplies the two reference
-  inclusions. Their physical images may be separated by a period.
-- A triangle–quadrilateral pair `M` has types `(K, Q)`. Its interface has
-  types `(I,)` and sides `((("+", M, 0), ("-", M, 1)),)`. A library
-  builds the other required pair configurations from the same form recipe.
-- A prism configuration `U3` with types `(W,)` can have a local boundary
-  containing one triangular and one quadrilateral facet, with types `(K, Q)`
-  and sides `((("inside", U3, 0),), (("inside", U3, 0),))`. Each slot has
-  its own inclusion; integrating this configuration adds both contributions.
-
+- For one boundary edge, select `facet = subentity(T[0], dimension=1, local_entity=2)`.
+  With an interval source `E`, its trace uses `side_map(E, facet)`.
+- For an interior edge of two triangles, `side_map(E, facet_on_plus)` and
+  `side_map(E, facet_on_minus)` use the selections from the [diagonal example](#mesh-and-fields).
+- For a corner shared by two interval cells in `B`, use a point source.
+  If cell 0 ends there and cell 1 starts there, the two selections are
+  `subentity(B[0], dimension=0, local_entity=1)` and `subentity(B[1], dimension=0, local_entity=0)`.
+- To read from both a parent mesh and its boundary submesh, use the parent facet
+  selection for the first side map. For a whole interval cell of the submesh
+  `M`, the second map takes the explicit pair `(M[0], domain_map(I, coordinate(I), I))`.
+- For a periodic interface, select a facet in each parent. The two inclusions
+  can have physical images separated by a period.
+- A triangle–quadrilateral interface has
+  the same one-interval source and one selection per parent. Each parent supplies
+  its own facet numbering and orientation.
+- For a prism `U3[0]` in Basix numbering, `subentity(U3[0], dimension=2, local_entity=0)`
+  selects `triangle_face` and `subentity(U3[0], dimension=2, local_entity=1)`
+  selects `quad_face`. Given a source `S` with these two slot types in
+  that order, `side_map(S, triangle_face, quad_face)` takes both selections.
+  Integration over the two-slot domain adds the two face contributions.
 
 See [Local fields and library bindings](local_bindings.md) for reusing fields
 across separate volume and interface calculations.

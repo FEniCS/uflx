@@ -56,7 +56,7 @@ $\pm1$ tell whether each cell's vertex order agrees with the outward orientation
 ```python
 K = ReferenceSimplex(2)
 M = create_mesh(x, euclidean_space(3))
-cells = cell_map(M, 0)
+cells = M[0]
 J = jacobian(cells)
 r, l = index("r"), index("l")
 
@@ -73,7 +73,7 @@ def cross(a, b):
 
 nu = cross(component_tensor(J[r, 0], (r,)), component_tensor(J[r, 1], (r,)))
 
-o = pull_back(orientation, cell_map(T, 0))
+o = pull_back(orientation, T[0])
 
 flux = integral(o * index_sum(pull_back(coordinate(M), cells)[l] * nu[l], (l,)), K)
 
@@ -118,7 +118,7 @@ grad_u, grad_v = gradient(u, D_s), gradient(v, D_s)
 a = form(integral(index_sum(grad_u[i] * grad_v[i], (i,)), D_s), (v, u))
 ```
 
-For a cell `C = cell_map(D_s, 0)`, the reference coordinate gradient is
+For a cell `C = D_s[0]`, the reference coordinate gradient is
 $J+\widehat\nabla s$. Lowering therefore inserts:
 
 | Quantity | Factor on the reference cell |

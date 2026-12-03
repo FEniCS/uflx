@@ -128,21 +128,6 @@ def static_side_map(parent, source, *parent_slots):
     return side_map(source, *entries)
 ```
 
-Examples may collect reference maps in a dictionary. This convenience is outside
-the core; names do not enter the identity of a topology or map:
-
-```python
-def static_sides(source, selections):
-    # selections[i] lists (name, parent_topology, parent_slot) for source slot i.
-    return {
-        name: static_side_map(parent, source, *(
-            next(j for n, T, j in row if n == name and T == parent)
-            for row in selections
-        ))
-        for name, parent, _ in selections[0]
-    }
-```
-
 To use a reference relation on a physical mesh, check its parent topology
 before looking up the physical cell handles. The resulting entries can be
 passed to both `side_domain` and `side_map`.
@@ -186,34 +171,30 @@ conormal away from the parent centroid. Interior cuts require a different
 orientation policy. The core only transports and normalises the supplied vector.
 
 ```python
-def outward_conormals(relation):
-    result = []
-    for _, A in relation.entries:
-        F, K = A.parameter_domain, A.ambient_domain
-        J = jacobian(A)
-        m = tensor(tuple(
-            determinant(tensor(tuple(
-                tensor((Integer(1 if q == r else 0),
-                        *(J[q, c] for c in range(F.dimension))))
-                for q in range(K.dimension)
-            )))
-            for r in range(K.dimension)
-        ))
-        centre = K.vertices[0]
-        for v in range(1, K.num_vertices):
-            centre = centre + K.vertices[v]
-        centre = centre / Integer(K.num_vertices)
-        away = m @ (A.parameterisation - centre)
-        result.append((away / absolute(away)) * m)
-    return tuple(result)
-
-
-def outward_normal(relation):
-    return conormal(relation, *outward_conormals(relation))
+def reference_facet_normal(facet):
+    A = facet.inclusion
+    F, K = A.parameter_domain, facet.cell.reference_cell
+    if F.dimension != K.dimension - 1:
+        raise ValueError("Expected a facet of the parent cell.")
+    J = jacobian(A)
+    m = tensor(tuple(
+        determinant(tensor(tuple(
+            tensor((Integer(1 if q == r else 0),
+                    *(J[q, c] for c in range(F.dimension))))
+            for q in range(K.dimension)
+        )))
+        for r in range(K.dimension)
+    ))
+    centre = K.vertices[0]
+    for v in range(1, K.num_vertices):
+        centre = centre + K.vertices[v]
+    centre = centre / Integer(K.num_vertices)
+    away = m @ (A.parameterisation - centre)
+    return (away / absolute(away)) * m / ((m @ m) ** Float(0.5))
 ```
 
-These routines assume nondegenerate affine facet inclusions. They are library
-policies, not requirements on general core relations.
+This implementation assumes a nondegenerate affine facet. Basix supplies the
+same unit normal from the local facet number carried by the selection.
 
 ## The unit simplex as a reference cell
 
@@ -280,7 +261,7 @@ from uflx import (
     index,
     index_sum,
     integral,
-    normal,
+    conormal,
     pull_back,
     side_domain,
     side_map,
@@ -376,19 +357,19 @@ def arguments(expression):
     return tuple(found[n] for n in sorted(found))
 
 
-def restrict(obj, E, relation):
+def restrict(obj, relation, entries):
     # The legacy apply_restrictions, at construction: the largest subtrees on the
     # mesh are pulled back to E, and the facet normal of the mesh becomes the
     # normal of E.
     if is_facet_normal(obj):
-        return outward_normal(relation)
+        return conormal(relation, *(reference_facet_normal(facet) for facet in entries))
     if isinstance(obj, tuple):
-        return tuple(restrict(item, E, relation) for item in obj)
+        return tuple(restrict(item, relation, entries) for item in obj)
     if not isinstance(obj, AbstractExpression) or obj.domain is None:
         return obj
     if not contains(obj, is_facet_normal):
         return pull_back(obj, relation)
-    return obj.__class__(*restrict(obj.construction_arguments, E, relation))
+    return obj.__class__(*restrict(obj.construction_arguments, relation, entries))
 
 
 class Mesh:
@@ -415,16 +396,16 @@ class Measure:
     def __rmul__(self, integrand):
         # expr * dx is a form in legacy UFL, so the measure binds the arguments.
         mesh = self.domain
-        reference = None
+        region = None
         if self.subdomain_id != "everywhere":
-            reference = self.subdomain_data[self.subdomain_id]
+            region = self.subdomain_data[self.subdomain_id]
         elif self.integral_type == "ds":
-            reference = mesh.boundary
-        if reference is not None:
-            entries = mesh_entries(mesh.domain, reference)
-            E = side_domain(reference.source, *entries)
+            region = mesh.boundary
+        if region is not None:
+            source, entries = region
+            E = side_domain(source, *entries)
             relation = side_map(E, *entries)
-            integrand = restrict(integrand, E, relation)
+            integrand = restrict(integrand, relation, entries)
         else:
             E = integrand.domain if mesh is None else mesh.domain
         expression = integral(integrand, E)

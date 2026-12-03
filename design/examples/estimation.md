@@ -36,14 +36,17 @@ D = create_mesh(x, euclidean_space(2))
 facet_on_plus = subentity(D[0], dimension=1, local_entity=0)
 facet_on_minus = subentity(D[1], dimension=1, local_entity=1)
 E = side_domain(diagonal, facet_on_plus)
-neumann_facets_on_cells = mesh_entries(D, neumann_facets_sides["inside"])
+neumann_facets_on_cells = tuple(
+    subentity(D[parent], dimension=1, local_entity=edge, permutation=permutation)
+    for parent, edge, permutation in neumann_incidences
+)
 B = side_domain(neumann_facets, *neumann_facets_on_cells)
-# The library supplies neumann_facets_sides["inside"] for the selected boundary.
 ```
 
 The library supplies `x`, a degree-1 coordinate function on `square` with
 vertex values `((0,0), (1,0), (0,1), (1,1))`, and `neumann_facets`, a topology
-with side `"inside"` into `square`. Only Neumann facets belong to it;
+of Neumann edges. In its slot order, `neumann_incidences` supplies the parent
+slot, local edge number and permutation. Only Neumann facets belong to it;
 Dirichlet facets contribute nothing. All spaces below are real and scalar,
 on `square`:
 
@@ -81,14 +84,15 @@ r_cell = integral((f + lap_u) * v, D)
 # Interior-facet residual, shared by both cells.
 plus = side_map(E, facet_on_plus)
 minus = side_map(E, facet_on_minus)
-n = conormal(plus, reference_facet_normal(facet_on_plus))
-jump_n = index_sum((pull_back(grad_u, plus)[i] - pull_back(grad_u, minus)[i]) * n[i], (i,))
+n_p = conormal(plus, reference_facet_normal(facet_on_plus))
+n_m = conormal(minus, reference_facet_normal(facet_on_minus))
+jump_n = (pull_back(grad_u, plus) @ n_p) + (pull_back(grad_u, minus) @ n_m)
 r_facets = integral(-half * jump_n * (pull_back(v, plus) + pull_back(v, minus)), E)
 
 # The Neumann residual on the boundary.
 inside = side_map(B, *neumann_facets_on_cells)
-n_B = outward_normal(inside)
-dn_u = index_sum(pull_back(grad_u, inside)[i] * n_B[i], (i,))
+n_B = conormal(inside, *(reference_facet_normal(facet) for facet in neumann_facets_on_cells))
+dn_u = pull_back(grad_u, inside) @ n_B
 r_boundary = integral((pull_back(g, inside) - dn_u) * pull_back(v, inside), B)
 
 r = form(r_cell + r_facets + r_boundary, (v,))
@@ -99,8 +103,7 @@ cell's residual, half of each interior jump and its Neumann contribution.
 The basis of `W` stays in the library; it may use a quadratic Lagrange basis
 and a change of basis, as in Bulle et al.
 
-The sign of `jump_n` is the same from both sides: reversing the normal also
-reverses the gradient jump. Restricting `v` from both sides assigns half the
+The two outward derivatives enter `jump_n` symmetrically, so exchanging the cells preserves its sign. Restricting `v` from both sides assigns half the
 jump to each cell.
 
 ### Assembly and the estimator
@@ -122,15 +125,15 @@ rows, solves and computes the estimator, with no global array.
 After solving for `e`, the cell-wise squared estimator is:
 
 ```python
-cell = cell_map(D, 0)
+cell = D[0]
 energy_density = index_sum(grad_e[i] * grad_e[i], (i,))
 eta_squared = integral(pull_back(energy_density, cell) * density(cell), K)
 ```
 
 This gives the squared estimator for slot 0. The package obtains other
 cells' values by supplying their local data. A two-parent facet configuration
-can instead use sides `"self"` and `"other"`; restricting `v` from `"self"`
-alone returns only that parent's rows.
+can return just the plus parent’s rows by using `pull_back(v, plus)` as the
+test trace in the interior-facet term.
 
 ## Dual-weighted residual error estimation
 

@@ -796,18 +796,20 @@ A second local permutation `p` can be composed as
 `gathered_index(p, (g,))`. These operations index local arrays; they do not
 select cells from a mesh.
 
-For a triangle and a quadrilateral sharing a facet, the solver can supply
-both local facet numbers in a table `local_facets` of shape `(2,)` with
-`extent` set to `None`.
+For a triangle and a quadrilateral sharing a facet, the same solver array can
+supply both local facet numbers. The runtime-array extension supplies integer
+selectors directly. Here the facet parameterisations use their canonical orders.
 
 ```python
-plus_facet = gathered_index(local_facets, (0,))
-minus_facet = gathered_index(local_facets, (1,))
+import numpy as np
+
+local_facets = runtime_array("local_facets", (2,), dtype=np.int32)
+facet_on_plus = subentity(mesh[0], dimension=1, local_entity=local_facets[0])
+facet_on_minus = subentity(mesh[1], dimension=1, local_entity=local_facets[1])
 ```
 
-If the solver supplies `(2, 3)`, `plus_facet` selects row 2 of the triangle's
-three-row facet table and `minus_facet` selects row 3 of the quadrilateral's
-four-row facet table.
+With solver values `(2, 3)`, the selections identify edge 2 of the triangle and
+edge 3 of the quadrilateral. Each parent supplies its own reference inclusion.
 
 ### Derived indices
 

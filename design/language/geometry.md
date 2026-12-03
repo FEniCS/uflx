@@ -637,8 +637,7 @@ therefore uses each side's conormal, as in `u_p * n_p + u_m * n_m`.
 #### Examples
 
 Continue with the square mesh and its diagonal. For a scalar field `u` on
-`physical_mesh`, the squared jump of its normal derivative, measured in the orientation
-of `outward`, is:
+`physical_mesh`, the squared jump of its normal derivative, using the outward normal from each cell, is:
 
 ```python
 minus_side = side_map(interface_mesh, facet_on_minus)
@@ -646,7 +645,8 @@ field_gradient = gradient(u, physical_mesh)
 grad_plus = pull_back(field_gradient, plus_side)
 grad_minus = pull_back(field_gradient, minus_side)
 
-normal_jump = (grad_plus - grad_minus) @ outward
+outward_minus = conormal(minus_side, reference_facet_normal(facet_on_minus))
+normal_jump = (grad_plus @ outward) + (grad_minus @ outward_minus)
 penalty = integral(normal_jump ** Integer(2), interface_mesh)
 ```
 

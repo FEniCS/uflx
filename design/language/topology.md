@@ -438,7 +438,7 @@ u_b_on_I = pull_back(u_b, inclusion_b)
 In general, for `sm.entries[i] = (cell, A)`, restriction satisfies
 
 ```python
-pull_back(pull_back(f, sm), cell_map(sm.source, i))
+pull_back(pull_back(f, sm), sm.source[i])
 # becomes
 pull_back(pull_back(f, cell), A)
 ```
