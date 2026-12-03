@@ -552,12 +552,14 @@ minus_trace = pull_back(topology_field, minus)
 jump = plus_trace - minus_trace
 ```
 
-Select the same edges on the physical mesh for geometry and physical traces.
+The triangles share one physical edge. Select it in each parent cell.
+Here `facet_on_plus` pairs the first triangle with its oriented reference-edge
+inclusion, and `facet_on_minus` does the same for the second triangle.
 
 ```python
-plus_entry = subentity(physical_mesh[0], dimension=1, local_entity=0)
-minus_entry = subentity(physical_mesh[1], dimension=1, local_entity=1)
-interface_mesh = side_domain(diagonal, plus_entry)
+facet_on_plus = subentity(physical_mesh[0], dimension=1, local_entity=0)
+facet_on_minus = subentity(physical_mesh[1], dimension=1, local_entity=1)
+interface_mesh = side_domain(diagonal, facet_on_plus)
 ```
 
 `plus` and `minus` read the two traces; `interface_mesh` takes its physical geometry from
@@ -592,11 +594,11 @@ domain `A_i.parameter_domain` or `None`. The library supplies a nonzero vector
 orthogonal to the reference inclusion with its chosen orientation. Neither
 orthogonality nor nondegeneracy is established by shape validation.
 
-Reuse `plus_entry` from the trace example and supply a reference conormal
+Reuse `facet_on_plus` from the trace example and supply a reference conormal
 pointing out of the first triangle:
 
 ```python
-plus_side = side_map(interface_mesh, plus_entry)
+plus_side = side_map(interface_mesh, facet_on_plus)
 reference_conormal = tensor((Integer(1), Integer(1)))
 outward = conormal(plus_side, reference_conormal)
 inward = conormal(plus_side, -reference_conormal)
@@ -638,7 +640,7 @@ Continue with the square mesh and its diagonal. For a scalar field `u` on
 of `outward`, is:
 
 ```python
-minus_side = side_map(interface_mesh, minus_entry)
+minus_side = side_map(interface_mesh, facet_on_minus)
 field_gradient = gradient(u, physical_mesh)
 grad_plus = pull_back(field_gradient, plus_side)
 grad_minus = pull_back(field_gradient, minus_side)

@@ -20,7 +20,6 @@ and [StaticTopology](library.md#a-static-topology):
 K, I = ReferenceSimplex(2), ReferenceSimplex(1)
 square = StaticTopology((K, K), ((0, 1, 2), (1, 3, 2)))
 diagonal = StaticTopology((I,), ((1, 2),))
-diagonal_sides = static_sides(diagonal, ((("+", square, 0), ("-", square, 1)),))
 ```
 
 The library supplies `X_space`, a vector Lagrange space of degree 1 and value
@@ -33,8 +32,9 @@ The solver gives the coordinate function `x` the vertex values
 ```python
 x = function(X_space, "x")
 D = create_mesh(x, euclidean_space(2))
-plus_entries = mesh_entries(D, diagonal_sides["+"])
-E = side_domain(diagonal, *plus_entries)
+facet_on_plus = subentity(D[0], dimension=1, local_entity=0)
+facet_on_minus = subentity(D[1], dimension=1, local_entity=1)
+E = side_domain(diagonal, facet_on_plus)
 
 V_D = function_space(D, V.element)
 u, v = function(V_D, "u"), function(V_D, "v")
@@ -43,13 +43,13 @@ grad_u, grad_v = gradient(u, D), gradient(v, D)
 
 ### Traces and the facet form
 
-The side names `"+"` and `"-"` select triangles `(0, 1, 2)` and `(1, 3, 2)`.
+The plus and minus cell handles select triangles `(0, 1, 2)` and `(1, 3, 2)`.
 Pulling back from either side gives an expression on `E`, so the traces can
 be subtracted at the same physical point:
 
 ```python
-plus = side_map(E, *plus_entries)
-minus = side_map(E, *mesh_entries(D, diagonal_sides["-"]))
+plus = side_map(E, facet_on_plus)
+minus = side_map(E, facet_on_minus)
 u_p, u_m = pull_back(u, plus), pull_back(u, minus)
 v_p, v_m = pull_back(v, plus), pull_back(v, minus)
 du_p, du_m = pull_back(grad_u, plus), pull_back(grad_u, minus)
@@ -89,9 +89,14 @@ $(1,1)/\sqrt{2}$ and the facet density is $\sqrt{2}$.
 ### Evaluating a trace
 
 Use the topology `square`, diagonal and reference coordinate `X = coordinate(K)`
-above. Write `u_ref = ReferenceValue(u, V_D)` for its scalar reference field on `square` and set
-`plus_T = diagonal_sides["+"]` and
-`minus_T = diagonal_sides["-"]`. The traces are
+above. Write `u_ref = ReferenceValue(u, V_D)` for its scalar reference field on `square` and select the same edges on the topology.
+
+```python
+plus_T = side_map(diagonal, subentity(square[0], dimension=1, local_entity=0))
+minus_T = side_map(diagonal, subentity(square[1], dimension=1, local_entity=1))
+```
+
+The traces are
 `pull_back(u_ref, plus_T)` and `pull_back(u_ref, minus_T)`.
 
 From `"+"`, the parent is slot 0 and the inclusion is
@@ -119,7 +124,7 @@ $$
 
 The two are mathematically equal for all $t$ if `u` is continuous at vertices 1 and 2.
 
-Listing the diagonal as `(2, 1)` changes the inclusion from `"+"` to
+Listing the diagonal as `(2, 1)` and supplying `permutation=1` on both sides changes the inclusion from `"+"` to
 $A_+(t) = (t, 1 - t)$. Both restrictions then run the other way along the
 diagonal, leaving the jump at each point unchanged.
 
@@ -137,9 +142,8 @@ The relation entries identify the local parents and supply the maps
 and normals. For example, the `"+"` trace lowers through:
 
 ```python
-C_p = cell_map(square, 0)
-A_p = diagonal_sides["+"].entries[0][1]
-m_p = outward_conormals(diagonal_sides["+"])[0]
+(C_p, A_p), = plus_T.entries
+m_p = outward_conormals(plus_T)[0]
 pull_back(pull_back(u_ref, C_p), A_p)
 ```
 
@@ -165,7 +169,7 @@ kernel. Neighbour lookup and mesh iteration are outside the expression.
   `integral(density(B_p), K)`. Alternatively supply the parent's size as
   a scalar local input.
 - Restricting values alone needs no physical mesh:
-  `pull_back(u, diagonal_sides["+"])` is a trace on the topology.
+  `pull_back(u_ref, plus_T)` is a trace on the topology.
 - A triangle–quadrilateral interface uses parent types `(Kt, Kq)` and an
   interval integration cell. The same facet formula applies with the
   library's corresponding local bases and reference inclusions.
@@ -181,25 +185,25 @@ arithmetic on the traces.
 
 Let `K` be the unit reference triangle, `I` the unit interval, and `Q` a
 library reference quadrilateral with vertices `(0,0)`, `(1,0)`, `(1,1)`,
-`(0,1)` in that order. The package supplies the local data for one parent
+`(0,1)` in that order. In this example its left edge has local number 3 and
+canonical vertex order (3, 0). The package supplies the local data for one parent
 of each type. Their local configuration and common integration facet are:
 
 ```python
 mixed = StaticTopology((K, Q), ((0, 1, 2), (1, 3, 4, 2)))
 edge = StaticTopology((I,), ((1, 2),))
-edge_sides = static_sides(edge, ((("+", mixed, 0), ("-", mixed, 1)),))
-A_plus = edge_sides["+"].entries[0][1]
-m_plus = outward_conormals(edge_sides["+"])[0]
-A_minus = edge_sides["-"].entries[0][1]
-m_minus = outward_conormals(edge_sides["-"])[0]
+facet_on_plus = subentity(mixed[0], dimension=1, local_entity=0)
+facet_on_minus = subentity(mixed[1], dimension=1, local_entity=3, permutation=1)
+plus_cell, A_plus = facet_on_plus
+minus_cell, A_minus = facet_on_minus
 ```
 
 The inclusions are $A_+(t)=(1-t,t)$ into `K` and $A_-(t)=(0,t)$ into `Q`.
 For a library field `u` on `mixed`, its two traces are:
 
 ```python
-u_plus = pull_back(pull_back(u, cell_map(mixed, 0)), A_plus)
-u_minus = pull_back(pull_back(u, cell_map(mixed, 1)), A_minus)
+u_plus = pull_back(pull_back(u, plus_cell), A_plus)
+u_minus = pull_back(pull_back(u, minus_cell), A_minus)
 jump = u_plus - u_minus
 ```
 
@@ -241,16 +245,17 @@ F = side_domain(fluid_cells, *mesh_entries(D, fluid_cells_sides["inside"]))
 S = side_domain(solid_cells, *mesh_entries(D, solid_cells_sides["inside"]))
 
 interface = StaticTopology((I,), ((1, 2),))
-interface_sides = static_sides(interface, ((("fluid", fluid_cells, 0), ("solid", solid_cells, 0)),))
-G = side_domain(interface, *mesh_entries(F, interface_sides["fluid"]))
+facet_on_fluid = subentity(F[0], dimension=1, local_entity=0)
+facet_on_solid = subentity(S[0], dimension=1, local_entity=1)
+G = side_domain(interface, facet_on_fluid)
 
 inlet = StaticTopology((I,), ((2, 0),))
-inlet_sides = static_sides(inlet, ((("fluid", fluid_cells, 0),),))
-G_in = side_domain(inlet, *mesh_entries(F, inlet_sides["fluid"]))
+inlet_facet = subentity(F[0], dimension=1, local_entity=1, permutation=1)
+G_in = side_domain(inlet, inlet_facet)
 ```
 
-`interface` names the fluid and solid topologies. Restricting a field from
-`D` would require a third side `("parent", square, 0)`. The package uses markers and entity maps to select the concrete cells,
+The two interface selections refer to the fluid and solid cells. To read a field
+on `D` from the fluid side, select the same edge with `subentity(D[0], 1, 0)`. The package uses markers and entity maps to select the concrete cells,
 then supplies their data to this local configuration.
 
 ### Fields and bulk terms
@@ -304,8 +309,8 @@ Restrict both fields to `G` before combining them. `lam` supplies the
 traction, and `mu` tests the constraint $u=(d-d_{old})/dt$:
 
 ```python
-from_fluid = side_map(G, *mesh_entries(F, interface_sides["fluid"]))
-from_solid = side_map(G, *mesh_entries(S, interface_sides["solid"]))
+from_fluid = side_map(G, facet_on_fluid)
+from_solid = side_map(G, facet_on_solid)
 u_G, v_G = pull_back(u, from_fluid), pull_back(v, from_fluid)
 d_G, w_G = pull_back(d, from_solid), pull_back(w, from_solid)
 d_old_G = pull_back(d_old, from_solid)
@@ -319,7 +324,7 @@ a = form(fluid + solid + coupling, ((v, q, w, mu), (u, p, d, lam)))
 The load contains the inlet traction and old displacement:
 
 ```python
-from_inlet = side_map(G_in, *mesh_entries(F, inlet_sides["fluid"]))
+from_inlet = side_map(G_in, inlet_facet)
 traction = integral(index_sum(g[i] * pull_back(v, from_inlet)[i], (i,)), G_in)
 l = form(traction + integral(index_sum(mu[i] * d_old_G[i], (i,)) / dt, G), ((v, q, w, mu),))
 ```

@@ -285,8 +285,8 @@ execution by the core:
 f0 = pull_back(f, cell_map(D, 0))
 f1 = pull_back(f, cell_map(D, 1))
 midpoint = domain_map(euclidean_space(0), tensor((Float(0.5),)), K)
-left_endpoint = domain_map(euclidean_space(0), tensor((Integer(0),)), K)
-right_endpoint = domain_map(euclidean_space(0), tensor((Integer(1),)), K)
+_, right_endpoint = subentity(D[0], dimension=0, local_entity=1)
+_, left_endpoint = subentity(D[1], dimension=0, local_entity=0)
 
 pull_back(f0, midpoint)  # Physical coordinate 0.5; value 2.
 pull_back(f0, right_endpoint)  # Physical coordinate 1; value 2.

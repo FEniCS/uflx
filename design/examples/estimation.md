@@ -32,12 +32,12 @@ Use a two-triangle square, with its diagonal as the interior facet:
 K, I = ReferenceSimplex(2), ReferenceSimplex(1)
 square = StaticTopology((K, K), ((0, 1, 2), (1, 3, 2)))
 diagonal = StaticTopology((I,), ((1, 2),))
-diagonal_sides = static_sides(diagonal, ((("+", square, 0), ("-", square, 1)),))
 D = create_mesh(x, euclidean_space(2))
-plus_entries = mesh_entries(D, diagonal_sides["+"])
-E = side_domain(diagonal, *plus_entries)
-boundary_entries = mesh_entries(D, neumann_facets_sides["inside"])
-B = side_domain(neumann_facets, *boundary_entries)
+facet_on_plus = subentity(D[0], dimension=1, local_entity=0)
+facet_on_minus = subentity(D[1], dimension=1, local_entity=1)
+E = side_domain(diagonal, facet_on_plus)
+neumann_facets_on_cells = mesh_entries(D, neumann_facets_sides["inside"])
+B = side_domain(neumann_facets, *neumann_facets_on_cells)
 # The library supplies neumann_facets_sides["inside"] for the selected boundary.
 ```
 
@@ -79,14 +79,14 @@ lap_u = divergence(grad_u, D)
 r_cell = integral((f + lap_u) * v, D)
 
 # Interior-facet residual, shared by both cells.
-plus = side_map(E, *plus_entries)
-minus = side_map(E, *mesh_entries(D, diagonal_sides["-"]))
+plus = side_map(E, facet_on_plus)
+minus = side_map(E, facet_on_minus)
 n = outward_normal(plus)
 jump_n = index_sum((pull_back(grad_u, plus)[i] - pull_back(grad_u, minus)[i]) * n[i], (i,))
 r_facets = integral(-half * jump_n * (pull_back(v, plus) + pull_back(v, minus)), E)
 
 # The Neumann residual on the boundary.
-inside = side_map(B, *boundary_entries)
+inside = side_map(B, *neumann_facets_on_cells)
 n_B = outward_normal(inside)
 dn_u = index_sum(pull_back(grad_u, inside)[i] * n_B[i], (i,))
 r_boundary = integral((pull_back(g, inside) - dn_u) * pull_back(v, inside), B)

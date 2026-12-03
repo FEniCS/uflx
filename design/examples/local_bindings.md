@@ -39,11 +39,9 @@ Ta = StaticTopology((K,), ((0, 1, 2),))
 Tl = StaticTopology((K,), ((1, 3, 2),))
 Ts = StaticTopology((K,), ((3, 4, 2),))
 
-# Each interface has one local interval and two declared parent selections.
+# Each interface has one local interval.
 Sal = StaticTopology((I,), ((1, 2),))
-Sal_sides = static_sides(Sal, ((("air", Ta, 0), ("liquid", Tl, 0)),))
 Sls = StaticTopology((I,), ((3, 2),))
-Sls_sides = static_sides(Sls, ((("liquid", Tl, 0), ("solid", Ts, 0)),))
 ```
 
 The library supplies vector coordinate spaces `Xa`, `Xl`, `Xs` on these
@@ -55,8 +53,10 @@ Da = create_mesh(xa, euclidean_space(2))
 Dl = create_mesh(xl, euclidean_space(2))
 Ds = create_mesh(xs, euclidean_space(2))
 
-Eal = create_mesh(pull_back(xa, Sal_sides["air"]), euclidean_space(2))
-Els = create_mesh(pull_back(xl, Sls_sides["liquid"]), euclidean_space(2))
+facet_on_air = subentity(Da[0], dimension=1, local_entity=0)
+facet_on_liquid = subentity(Dl[0], dimension=1, local_entity=1)
+Eal = side_domain(Sal, facet_on_air)
+Els = side_domain(Sls, subentity(Dl[0], dimension=1, local_entity=0))
 ```
 
 Let `Ua`, `Ul`, `Us` be scalar P1 temperatures pushed forward to `Da`, `Dl`,
@@ -67,8 +67,8 @@ Each temperature has three local basis DOFs.
 Finite interface conductance allows temperature jumps. For air–liquid exchange:
 
 ```python
-ma = side_map(Eal, *mesh_entries(Da, Sal_sides["air"]))
-ml = side_map(Eal, *mesh_entries(Dl, Sal_sides["liquid"]))
+ma = side_map(Eal, facet_on_air)
+ml = side_map(Eal, facet_on_liquid)
 jump_U = pull_back(Ua, ma) - pull_back(Ul, ml)
 jump_W = pull_back(Wa, ma) - pull_back(Wl, ml)
 a_air_liquid = form(integral(hal * jump_U * jump_W, Eal), ((va, vl), (ua, ul)))

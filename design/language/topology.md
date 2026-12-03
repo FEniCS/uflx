@@ -288,9 +288,10 @@ Each source slot selects a parent slot and a reference inclusion.
 ### Selecting a subentity
 
 The cell library supplies `subentity(cell, dimension, local_entity, permutation=0)`.
-It returns a side entry `(cell, inclusion)` of type `tuple[CellMap, DomainMap]`.
+It represents the selected, oriented subentity by a pair `(cell, inclusion)`
+of type `tuple[CellMap, DomainMap]`.
 Pass a cell handle from either a topology or a physical mesh, such as `T[0]`
-or `mesh[0]`. The returned entry retains that handle, including its parent and slot.
+or `mesh[0]`. The first component is that same handle.
 
 `dimension` is an integer with `0 <= dimension < cell.reference_cell.dimension`.
 `local_entity` selects an entity among those of that dimension in the library's
@@ -303,10 +304,10 @@ to the selected entity's vertices in the order specified by `permutation`.
 Code 0 uses the library's canonical order. The library defines the admissible
 local entity numbers and permutation codes for each cell and entity type.
 It can accept scalar integer selectors supplied at evaluation, provided the
-reference cell $F$ is determined when the entry is constructed. For example,
+reference cell $F$ is determined when the subentity is selected. For example,
 a runtime edge number on a triangle always selects a reference interval.
 
-Pass the entry directly to [`side_map`](#sidemap) or, for a physical parent,
+Pass the pair directly to [`side_map`](#sidemap) or, for a physical parent,
 [`side_domain`](geometry.md#side-domains). To work in reference coordinates
 alone, select the cell of a one-slot topology and unpack the inclusion.
 A general map such as a cut through the cell interior can still supply an
@@ -350,8 +351,8 @@ above, both selected edges already run from label 1 to label 2.
 I = ReferenceSimplex(1)              # Unit reference interval.
 S = StaticTopology((I,), ((1, 2),))  # One edge slot.
 
-entry_a = subentity(cell_a, dimension=1, local_entity=0)
-entry_b = subentity(cell_b, dimension=1, local_entity=1)
+facet_on_a = subentity(cell_a, dimension=1, local_entity=0)
+facet_on_b = subentity(cell_b, dimension=1, local_entity=1)
 ```
 
 ```{figure} ../figures/reference-slots.*
@@ -361,7 +362,7 @@ entry_b = subentity(cell_b, dimension=1, local_entity=1)
 
 These are reference triangles, not placements of cells in physical space.
 Each slot has its own copy. Bold numbers are library vertex labels. The
-highlighted edges show the inclusions in `entry_a` and `entry_b`. The arrows
+highlighted edges show the inclusions in `facet_on_a` and `facet_on_b`. The arrows
 follow the source ordering from label 1 to label 2.
 ```
 
@@ -387,18 +388,18 @@ flowchart LR
 Each side map selects a parent slot and its inclusion:
 
 ```python
-side_a = side_map(S, entry_a)
-side_b = side_map(S, entry_b)
+side_a = side_map(S, facet_on_a)
+side_b = side_map(S, facet_on_b)
 u_a_on_side = pull_back(u, side_a)
 u_b_on_side = pull_back(u, side_b)
 jump = u_a_on_side - u_b_on_side
 ```
 
-The [library example](../examples/library.md#worked-edge-inclusions) shows
-gives the formulas for the inclusions in these two entries.
+The [library example](../examples/library.md#worked-edge-inclusions) gives
+the formulas for the two edge inclusions.
 
 There is one entry in each side map because `S` has one slot. In
-`entry_b`, the cell handle selects the parent cell and the inclusion specifies
+`facet_on_b`, the cell handle selects the parent cell and the inclusion specifies
 the reference points at which its field is read. Both inclusions respect the source vertex order,
 so the two traces read corresponding points along the edge.
 
@@ -425,8 +426,8 @@ jump_on_I = pull_back(jump, edge)        # Their difference, on I.
 Equivalently, select the parent cell first and apply its reference inclusion:
 
 ```python
-_, inclusion_a = entry_a
-_, inclusion_b = entry_b
+_, inclusion_a = facet_on_a
+_, inclusion_b = facet_on_b
 u_a_on_I = pull_back(u_a, inclusion_a)
 u_b_on_I = pull_back(u_b, inclusion_b)
 ```
