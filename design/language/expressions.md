@@ -514,13 +514,19 @@ a wider range of elementary functions.
 | Requires        | A scalar `operand`                        |
 | Static type     | Value shape `()`                    |
 
-For a complex operand, `Logarithm` is the principal branch, with the imaginary
-part in $(-\pi, \pi]$, and `SquareRoot` is the principal square root.
+For a complex operand, `Logarithm` is the principal logarithm and `SquareRoot`
+is the principal square root. On the negative real axis, both follow the
+signed-zero convention in [C Annex G](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3220.pdf#page=554).
+For $x < 0$, an imaginary part of $+0$ selects the limit from above and an
+imaginary part of $-0$ selects the limit from below. Thus the imaginary part
+of `Logarithm` is $+\pi$ or $-\pi$,
+respectively, and `SquareRoot` gives $+i\sqrt{-x}$ or $-i\sqrt{-x}$. The
+principal complex value of [`Power`](#power) uses the same branch
+as `Logarithm`.
 
 ~~~{dropdown} Why `SquareRoot` is a node class
-`SquareRoot` is not the composition `power(f, Integer(1) / Integer(2))`,
-because IEEE 754 requires a correctly rounded square root and not a correctly
-rounded power, so the result of `power` depends on the math library.
+IEEE 754 requires correct rounding for real square root. The expression
+`power(f, Integer(1) / Integer(2))` can round differently.
 ~~~
 
 ## Tensors and indexing
