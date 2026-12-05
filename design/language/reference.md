@@ -52,7 +52,6 @@ classDiagram
     accTitle: Abstract class hierarchy
     Base <|-- AbstractExpression
     Base <|-- AbstractExtent
-    Base <|-- AbstractIndexTable
     Base <|-- AbstractDomain
     AbstractDomain <|-- AbstractCoordinateDomain
     Base <|-- AbstractCellType
@@ -85,10 +84,6 @@ Extend `AbstractExpression`:
 Extend `AbstractExpression`:
 
 [`Tensor`](expressions.md#tensor), [`BroadcastTo`](expressions.md#broadcastto), [`Indexed`](expressions.md#indexed), [`ComponentTensor`](expressions.md#componenttensor-and-indexsum), [`IndexSum`](expressions.md#componenttensor-and-indexsum).
-
-Extend `Base`:
-
-[`GatheredIndex`](expressions.md#gatheredindex).
 
 ### Tensor operations
 
@@ -213,7 +208,6 @@ Extend `AbstractFunctionSpace`:
 | [`component(expression, entries)`](expressions.md#partial-indexing)                    | `[]`     | `expression: AbstractExpression`, `entries: tuple`                            | `expression` if `entries == ()`; otherwise `component_tensor(indexed(expression, entries + K), K)` if the entries are fewer than the rank of `expression`, otherwise `indexed(expression, entries)` |
 | [`component_tensor(expression, indices)`](expressions.md#componenttensor-and-indexsum) |          | `expression: AbstractExpression`, `indices: tuple[Index, ...]`                | `ComponentTensor`                                                                                                                                                                                   |
 | [`index_sum(expression, indices)`](expressions.md#componenttensor-and-indexsum)        |          | `expression: AbstractExpression`, `indices: tuple[Index, ...]`                | `IndexSum`                                                                                                                                                                                          |
-| [`gathered_index(table, indices)`](expressions.md#gatheredindex)                       |          | `table: AbstractIndexTable`, `indices: tuple`                                 | `GatheredIndex`                                                                                                                                                                                     |
 
 ### Tensor operations
 
@@ -387,10 +381,10 @@ Counts of the core, from the sections.
 <!-- generated: summary, run design/appendices.py to update -->
 | Quantity                        | Count |
 | ------------------------------- | ----- |
-| Classes                         | 58    |
-| Abstract classes                | 10    |
-| Concrete classes                | 48    |
+| Classes                         | 56    |
+| Abstract classes                | 9     |
+| Concrete classes                | 47    |
 | Expression node classes         | 37    |
-| Free functions                  | 54    |
+| Free functions                  | 53    |
 | Free functions with an overload | 9     |
 <!-- end generated: summary -->

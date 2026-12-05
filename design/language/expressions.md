@@ -57,8 +57,7 @@ Example:
 ```{dropdown} Open: ragged indexing
 An axis whose length depends on another index, such as the quadrature points
 of each cut cell, cannot be written. A dependent extent, an `AbstractExtent`
-whose label contains the other index, would cover the case. An index value
-read from a table is a [`GatheredIndex`](#gatheredindex).
+whose label contains the other index, would cover the case. An integer array can supply [indirect indices](#indirect-indexing).
 ```
 
 ### `Index`
@@ -608,9 +607,8 @@ With `i, j = index("i"), index("j")` and a matrix `A` of value shape `(2, 3)`:
   of the squares of the entries of `A`, with no free index.
 
 The sections below give the rules. Tuples of ordinary indices, including
-empty tuples for scalars, serve tensors of every rank. A
-[`GatheredIndex`](#gatheredindex) reads an index value from a table that the
-solver gives, such as the cell of each facet. A free function or a pass that
+empty tuples for scalars, serve tensors of every rank. An integer array supplied by the solver can select entries of another array
+(see [Indirect indexing](#indirect-indexing)). A free function or a pass that
 needs a fresh index derives the index from the operands (see [Derived
 indices](#derived-indices)).
 
@@ -634,7 +632,7 @@ The overload `[]` calls [`component`](#partial-indexing), so `A[1]` selects a ro
 | Takes                          | `expression: AbstractExpression`, `indices: tuple` |
 | Properties                     | `expression`, the tensor to read, and `indices`, a non-empty `tuple` selecting one entry per axis as described below    |
 | Static type                    | Value shape `()`, and the free indices below                                      |
-| Raises                         | `ValueError` and `IndexError`, below                                 |
+| Raises                         | `TypeError`, `ValueError` and `IndexError`, below                                 |
 
 A tuple whose length differs from the rank raises `IndexError` in `indexed`,
 including an empty tuple for a positive-rank expression. The `Indexed` node
@@ -648,17 +646,16 @@ the following kinds:
 | ------------------------------------ | ------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------ |
 | An `int` $k$                         | One axis, of extent $n_j$             | $k \ge 0$; if $n_j$ is an `int`, $k < n_j$; otherwise the caller ensures the upper bound, as below | `IndexError` |
 | An [`Index`](#index)                 | One axis, of extent $n_j$             | The `Index` takes the extent $n_j$                                                                 |              |
-| A [`GatheredIndex`](#gatheredindex)  | One axis, of extent $n_j$             | If the `GatheredIndex` declares an extent, it must equal $n_j$                                     | `IndexError` |
+| A scalar integer input or a fully indexed entry of an integer array input | One axis, of extent $n_j$ | The caller supplies an in-bounds value at each use | |
 
 For an integer literal, construction checks nonnegativity and any known upper
 bound. If the axis extent is symbolic, the caller must supply an extent larger
-than the literal. For a gathered entry without a declared extent, the caller
-must supply a value $k$ satisfying $0 \le k < n_j$ at each use. A backend may
-assume this bound at evaluation.
+than the literal. For an integer array selector, the caller supplies a value $k$ satisfying
+$0 \le k < n_j$ at each use. A backend may assume this bound at evaluation.
 
 The free indices of the `Indexed` are the free indices of the expression,
 followed by each `Index` entry with the extent that the
-entry takes, followed by the free indices of each `GatheredIndex` entry, with
+entry takes, followed by the free indices of each integer array selector, with
 each index taken once.
 
 An `Index` may occur in two or more entries, or may already be free in the
@@ -666,7 +663,7 @@ expression. All the occurrences are the same index and must have the same
 extent, so the indexed axes take the same value. `A[i, i]` is the diagonal
 entry of a matrix `A`.
 
-Static checking rejects entries of another kind. Construction raises
+An entry of any other kind raises `TypeError`. Construction raises
 `ValueError` for no entries or for an index with two extents, in two entries
 or in an entry and the expression, and `IndexError` if the entries do not
 cover exactly the rank. An expression with value shape `()` has rank 0.
@@ -744,63 +741,25 @@ A pass that substitutes into the expression of a binder renames the bound
 indices that would capture a free index of the substituted expression (see
 [Substitution and binding](substitution.md#substitution-and-binding)).
 
-### `AbstractIndexTable`
+### Indirect indexing
 
-`AbstractIndexTable` represents a table of index values supplied by the solver,
-such as a local basis permutation, a local-to-patch degree-of-freedom map,
-or the local facet number selecting a pretabulated reference map. The values are fixed but not known during construction. An
-`AbstractIndexTable` is not an expression and not a free index.
+In `a[p[i]]`, `p[i]` is the ordinary scalar `Indexed` expression stored in
+the index tuple of the outer `Indexed`. Its value selects a component of `a`.
+The input `p` is a domain-independent terminal with a declared signed or
+unsigned integer dtype, no free indices and no argument spaces. A scalar
+integer input `s` can be used directly as `a[s]`. Full indexing of an array
+can itself use indirect entries, as in `a[p[q[i]]]`.
 
-| `AbstractIndexTable` |                                                        |
-| -------------------- | ------------------------------------------------------ |
-| Extends              | `Base` |
-| Provides             | `shape`, a `tuple` of extents giving the table dimensions, and `extent`, the declared target axis extent or `None` |
-| Defined by           | A subclass outside the core                            |
-
-Each stored value is a nonnegative `int`. If the table declares an `extent`,
-every stored value must be smaller than it. An `AbstractIndexTable` with the
-shape `()` is one value. An expression reads the table only through a
-[`GatheredIndex`](#gatheredindex), so one value is read as
-`gathered_index(table, ())`.
-
-### `GatheredIndex`
-
-`GatheredIndex` reads an index value from a table. It is neither an expression
-nor a free index; its table indices determine its free indices.
-
-| `GatheredIndex(table, indices)` |                                                                                                                                    |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Extends                         | `Base` |
-| Free function                   | `gathered_index(table, indices)`                                                                                                   |
-| Takes                           | `table: AbstractIndexTable`, `indices: tuple` |
-| Properties                      | `table`, the index table to read, and `indices`, a `tuple` selecting one entry per table axis using an `int`, `Index` or `GatheredIndex` |
-| Derived                         | `extent` and `free_indices`, below |
-| Raises                          | `IndexError` for an incorrect number of entries or invalid bounds or a mismatched declared gather extent, and `ValueError` for inconsistent extents of a repeated index |
-
-`indices` contains one `int`, `Index` or `GatheredIndex` per table axis, with
-the same bounds and extent checks as [`Indexed`](#indexed). A scalar table
-therefore takes `()`. Both constructor and factory follow this rule.
-Gathers may nest. The result inherits `table.extent`, including `None`. Its
-free indices are the `Index` entries with their axis extents, followed by the
-free indices of the `GatheredIndex` entries, taking each index once.
-
-#### Examples
-
-A local permutation table `permutation` has shape `(3,)`, extent 3 and
-values `(2, 0, 1)`. The package supplies it to account for a local orientation.
-For a local coefficient array `a` of shape `(3,)`:
+For a permutation input of shape `(3,)` with values `(2, 0, 1)`:
 
 ```python
 i = index("i")
-g = gathered_index(permutation, (i,))
-b = component_tensor(a[g], (i,))
+b = component_tensor(a[permutation[i]], (i,))
 ```
 
-The result is `(a[2], a[0], a[1])`. For an array `c` of shape `(4,)`, `c[g]`
-raises `IndexError`, because the gather extent 3 differs from the axis extent 4.
-A second local permutation `p` can be composed as
-`gathered_index(p, (g,))`. These operations index local arrays; they do not
-select cells from a mesh.
+The result has entries `(a[2], a[0], a[1])`. The same permutation can
+select from an array of length four. Its shape determines the extent of
+`i`; each selected value must be in bounds for the array being indexed.
 
 For a triangle and a quadrilateral sharing a facet, the same solver array can
 supply both local facet numbers. The runtime-array extension supplies integer

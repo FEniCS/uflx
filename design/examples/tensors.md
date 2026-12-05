@@ -67,7 +67,7 @@ with minor and major symmetries has 16 entries but only six stored values.
 Let `T` be a triangle topology, `x` its coordinate function of value shape
 `(2,)`, `V` a real vector space of the same value shape on `T`, and `K` a
 real space of constants of value shape `(6,)`. The library supplies an
-`AbstractIndexTable` table `packed`, of shape `(2,2,2,2)` and extent 6,
+integer array `packed`, of shape `(2,2,2,2)` with entries in `0,…,5`,
 selecting the stored value for each tensor entry:
 
 ```python
@@ -77,7 +77,7 @@ u, v = function(V_D, "u"), function(V_D, "v")
 i, j, k, l = index("i"), index("j"), index("k"), index("l")
 two = Integer(2)
 c = function(K, "c")
-stiffness = component_tensor(c[gathered_index(packed, (i, j, k, l))], (i, j, k, l))
+stiffness = component_tensor(c[packed[i, j, k, l]], (i, j, k, l))
 
 grad_u, grad_v = (
     gradient(u, D),

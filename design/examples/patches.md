@@ -29,7 +29,7 @@ facet contribution has eight: four from each parent. Cell and facet kernels
 use fixed quadrature rules. Their local contributions are written as array
 inputs here to keep the patch expression focused on indexing.
 
-The library supplies the following real arrays and index tables. `Nc`, `Nf`
+The library supplies the following real and integer arrays. `Nc`, `Nf`
 and `N` are `AbstractExtent`s for the numbers of patch cells, internal facets
 and patch degrees of freedom. DOLFINx supplies their values for each call.
 For this DG space, `N` has value four times `Nc`; symbolic extent arithmetic
@@ -41,8 +41,8 @@ is not needed.
 | `F` | `(Nf, 8, 8)` | Interior SIPG facet matrices, including consistency, symmetry and penalty terms. |
 | `m` | `(Nc, 4)` | Cell integrals of the local basis functions. |
 | `r` | `(N,)` | Restricted residual in patch degree-of-freedom order. |
-| `cell_dofs` | `(Nc, 4)` | `AbstractIndexTable` with extent `N`, mapping cell-local to patch degrees of freedom. |
-| `facet_dofs` | `(Nf, 8)` | `AbstractIndexTable` with extent `N`, mapping facet-local to patch degrees of freedom. |
+| `cell_dofs` | `(Nc, 4)` | Integer array, mapping cell-local to patch degrees of freedom. |
+| `facet_dofs` | `(Nf, 8)` | Integer array, mapping facet-local to patch degrees of freedom. |
 
 Each internal facet occurs once. Its first four entries refer to the plus
 parent and the last four to the minus parent, in the same order as `F`.
@@ -74,10 +74,10 @@ a, b = index("cell_row"), index("cell_column")
 i, j = index("facet_row"), index("facet_column")
 p = index("patch_dof")
 
-ca = gathered_index(cell_dofs, (c, a))
-cb = gathered_index(cell_dofs, (c, b))
-fi = gathered_index(facet_dofs, (f, i))
-fj = gathered_index(facet_dofs, (f, j))
+ca = cell_dofs[c, a]
+cb = cell_dofs[c, b]
+fi = facet_dofs[f, i]
+fj = facet_dofs[f, j]
 
 cell_term = index_sum(v[ca] * A[c, a, b] * du[cb], (c, a, b))
 facet_term = index_sum(v[fi] * F[f, i, j] * du[fj], (f, i, j))
@@ -110,6 +110,6 @@ global residual for all patches. The zero-mean corrections need a complementary
 component, such as a coarse correction, to address the remaining modes.
 
 For mixed cell types, use one set of arrays and sums per cell type and per
-interface configuration, with their fixed local matrix sizes. All index tables
+interface configuration, with their fixed local matrix sizes. All degree-of-freedom maps
 map into the same patch vector. The runtime number of contributions in each
 set may vary without changing the expression.
