@@ -130,8 +130,10 @@ after integration. Its value can still depend on a coefficient.
 
 ### Commuting rules
 
-To commute an operation through a node, apply it to the relevant operands
-and rebuild the node. Hold the other operands fixed only when the
+A node’s `commuting` tuple names the value fields through which form
+application and differentiation can commute. For example, `Sum` declares
+`("first", "second")` and `IndexSum` declares `("expression",)`. The shared
+rule applies the operation to those operands and rebuilds the node. Hold the other operands fixed only when the
 independence checks above allow it. Protect inserted values from capture
 under [Substitution](substitution.md). Specific rules take precedence.
 Before treating a declaration or other metadata as fixed in a derivative,
