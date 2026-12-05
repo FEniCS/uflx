@@ -44,8 +44,8 @@ An extension supplies a local rule for each operation it supports. For a
 directional derivative, a node may implement `forward_derivative(at, derivative)`.
 For each value operand `e`, `at(e)` substitutes the differentiation point
 and `derivative(e)` computes its symbolic directional derivative. The method
-returns the derivative expression. An explicitly supplied recipe rule takes
-precedence and may return `None` to defer to the node.
+returns the derivative expression. For a dependent node without a forward
+rule, the pass tries the shared linear and structural rules.
 
 A node whose formula depends on which operands vary can implement
 `forward_derivative_with_dependencies(at, derivative, depends_on_variable)`
@@ -75,7 +75,7 @@ Extension rules use the core's [rules, recipes and contracts](rewriting.md#trans
 | Concern | Requirement |
 | ------- | ----------- |
 | Matching | Inspect structure and static types; do not run the enclosing strategy to decide a match |
-| Precedence | Caller-selected; extension rules may specialise core rules; no registry or load-order dependence |
+| Precedence | Each recipe defines its rule order. In `apply_derivatives` the node’s forward rule precedes the shared linear and structural rules. Rule selection is independent of import order. |
 | Replacement | Preserve semantics, binding and type; leave traversal and cleanup to the strategy |
 | Compatibility | Agree with lowering followed by the operation, where a lowering exists |
 | Partial rewriting | Unmatched nodes may remain |

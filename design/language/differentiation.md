@@ -29,8 +29,8 @@ which operands take the value at the differentiation point.
 | Geometry preparation and inner derivatives | D21–D23, D13 |
 | Independent expression | L10 |
 | Variable | D11 |
-| Local rule, if applicable | Explicit recipe rule, then the [node’s forward rule](extensions.md#rule-tables), including D12 for `Apply` and D19–D20, D03–D04 for `Power` |
-| Derivative fallback | B02, D01–D02, D19–D20, D03–D10, L04, L01, ST01, L02–L03, in order, with $\delta b = \mathrm{D} b$ |
+| Node with a forward rule | Apply the [node’s forward rule](extensions.md#rule-tables). Core nodes supply B02, D01–D10, D12 and D19–D20. |
+| Linear and structural fallback | L01–L04, then ST01, with $\delta b = \mathrm{D} b$ |
 
 ### Geometry preparation
 
@@ -194,7 +194,7 @@ free index `j`.
 | Components of retained gradients | ST09 |
 | Chain rule and applications | CC01, ST10 |
 | Pointwise node with a forward derivative rule | Apply the [node rule](extensions.md#rule-tables) with $\delta b = \partial_j b$ |
-| Shared derivative fallback | B02, D01–D02, D19–D20, D03–D10, L04, L01, ST01, L02–L03, in order, with $\delta b = \partial_j b$ |
+| Linear and structural fallback | L01–L04, then ST01, with $\delta b = \partial_j b$ |
 
 | Rule | Expression or operation | Rewrite |
 | --- | --- | --- |
