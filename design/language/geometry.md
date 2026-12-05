@@ -438,9 +438,9 @@ Lowering reads the reference components of a field using its mapped space.
 | `ReferenceValue(expression, space)` | |
 | --- | --- |
 | Extends | `AbstractExpression` |
-| Takes | `expression: AbstractExpression`, `space: MappedSpace` |
+| Takes | `expression: AbstractExpression`, `space` implementing the [mapped function space protocol](forms.md#mappedspace) |
 | Requires | The expression has the physical value shape of the space and has its mesh domain or no domain |
-| Static type | Domain `space.mesh.topology`, value shape of `space.reference_space`, scalar type, free indices and argument spaces of the expression |
+| Static type | Domain `space.domain.topology`, value shape of `space.reference_space`, scalar type, free indices and argument spaces of the expression |
 
 For a function declared in this space, evaluation reads its reference DOFs.
 If an action replaces the bound function with another expression, cell

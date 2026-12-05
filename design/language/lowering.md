@@ -188,7 +188,7 @@ and $m_\psi$ be the law $m$ on $\psi$ (see
 
 | Rule | Operand of `PullBack(·, ψ)` and conditions | Rewrite |
 | --- | --- | --- |
-| CC10 | `Function(V, label)` with `V: MappedSpace`, by a cell of `V.mesh` | Apply CC02 to `PushForward(ReferenceValue(f, V), V.mesh, V.law)`. CC08 and CC09 use the same representation for divergence and curl. |
+| CC10 | `Function(V, label)` with `V` implementing the [mapped function space protocol](forms.md#mappedspace), by a cell of `V.domain` | Apply CC02 to `PushForward(ReferenceValue(f, V), V.domain, V.law)`. CC08 and CC09 use the same representation for divergence and curl. |
 | CC11 | `ReferenceValue(g, V)`, by a topology cell | For a function in `V`, read its coefficients in the reference basis. Otherwise apply the inverse of the cell value transformation to the physical cell restriction of `g`. |
 | CC02 | `PushForward(f, D, m)`, $\psi$ a cell of $D$ | $m_\psi(\hat f)$ |
 | CC03 | `PushForward`, `Divergence` or `Curl` not matching CC02, CC08 or CC09; exclude R01 | Remains, read at the points of $P$ |

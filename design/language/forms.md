@@ -89,6 +89,14 @@ identifies shared DOFs and supplies orientation transformations.
 | Properties | `reference_space`, `mesh`, `law` |
 | Static type | Domain `mesh`, the reference scalar type and empty argument spaces. Each mapped value axis has ambient extent. |
 
+Library-defined function spaces may implement the `MappedFunctionSpace` protocol.
+For a space `V`, its `domain` is the physical mesh $D$, its `reference_space`
+is a function space on `D.topology`, and its `law` transforms reference values
+to physical values. The physical shape, scalar type and argument spaces obey
+the same rules as for `MappedSpace`. Kernels read coefficients in the reference
+space’s layout. Two physical spaces may share that reference space and still
+identify distinct form arguments.
+
 A library constructor such as `function_space(D, element)` can return
 `MappedSpace(U, D, m)` for an element with reference space `U` and value law
 `m`. An element with geometry-dependent nodal reconstruction can supply its
