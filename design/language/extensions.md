@@ -40,9 +40,21 @@ of concrete core classes (see [Leaves and subclassing](rules.md#leaves-and-subcl
 
 #### Rule tables
 
-An extension supplies a local rule for each operation it supports. For
-example, a library can supply its derivative action to a particular
-recipe so that differentiating its stress law calls the library's tangent.
+An extension supplies a local rule for each operation it supports. For a
+directional derivative, a node may implement `forward_derivative(at, derivative)`.
+For each value operand `e`, `at(e)` substitutes the differentiation point
+and `derivative(e)` computes its symbolic directional derivative. The method
+returns the derivative expression. An explicitly supplied recipe rule takes
+precedence and may return `None` to defer to the node.
+
+For a real-valued adjoint action a node may implement
+`reverse_derivative(slot, points, cotangent)`. For $y=f(e_0,\ldots,e_{k-1})$,
+`points` holds the values $p$ of all value operands at the differentiation
+point, in declaration order. Given the incoming cotangent $\lambda$, the
+method returns $D_i f(p)^*\lambda$ for the requested operand slot $i$.
+The reverse traversal passes this result to operand $e_i$. It visits only
+slots that depend on the differentiated variable and adds their contributions,
+including separate contributions from repeated operands.
 
 Extension rules use the core's [rules, recipes and contracts](rewriting.md#transformations-recipes-and-contracts).
 
@@ -111,11 +123,11 @@ precede the chain rule, including the typed zero rule L10.
 | ---- | ------------------------ | ------ |
 | EO01 | Directional derivative of $f(e_1,\ldots,e_k)$ | The opaque action $Df(p)[h]$. Both $p$ and $h$ are value operands of the action. At fixed $p$ the action is jointly real-linear in $h$. |
 
-An extension recipe for [applying derivatives](differentiation.md#applying-derivatives)
-adds EO01 to the core rules. It represents the action as
+[Applying derivatives](differentiation.md#applying-derivatives) uses
+`ExternalOperator.forward_derivative` for EO01. It returns
 `external_operator(df, p + h)`, where `df` identifies the derivative action
-of `f` and `+` concatenates the operand tuples. The recipe expands derivatives
-in those operands. The resulting external call can remain for evaluation.
+of `f` and `+` concatenates the operand tuples. The resulting external
+call can remain for evaluation.
 
 For `directional_derivative(energy, u, p, h)` with fixed `m`, EO01 gives
 $DE(p,m)[h,0]$. Subsequent derivatives follow both the point values and the

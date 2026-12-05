@@ -15,7 +15,7 @@ Both undifferentiated copies of `u` take the value `a`. The direction
 | `apply_derivatives(f)` |  |
 | ---------------------- | - |
 | Evaluates              | `DirectionalDerivative` and applications created by its evaluation |
-| Input contract         | Core expressions; applications expanded |
+| Input contract         | Applications expanded. Dependent extension nodes supply a directional derivative rule. |
 | Output contract        | Applications and derivatives expanded |
 
 First resolve inner derivatives and expose any dependence on geometry. Then
@@ -28,7 +28,9 @@ which operands take the value at the differentiation point.
 | --------- | ----- |
 | Geometry preparation and inner derivatives | D21–D23, D13 |
 | Independent expression | L10 |
-| Variable and application derivatives | D11–D12 |
+| Variable | D11 |
+| Local extension rule, if applicable | Explicit recipe rule, then the [node’s forward derivative](extensions.md#rule-tables) |
+| Application derivative | D12 |
 | Derivative fallback | B02, D01–D02, D19–D20, D03–D10, L04, L01, ST01, L02–L03, in order, with $\delta b = \mathrm{D} b$ |
 
 ### Geometry preparation
