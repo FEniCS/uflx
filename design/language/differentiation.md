@@ -194,6 +194,7 @@ free index `j`.
 | Constants and coordinates | L11, D17 |
 | Components of retained gradients | ST09 |
 | Chain rule and applications | CC01, ST10 |
+| Pointwise node with a forward derivative rule | Apply the [node rule](extensions.md#rule-tables) with $\delta b = \partial_j b$ |
 | Shared derivative fallback | B02, D01–D02, D19–D20, D03–D10, L04, L01, ST01, L02–L03, in order, with $\delta b = \partial_j b$ |
 
 | Rule | Expression or operation | Rewrite |

@@ -47,6 +47,10 @@ and `derivative(e)` computes its symbolic directional derivative. The method
 returns the derivative expression. An explicitly supplied recipe rule takes
 precedence and may return `None` to defer to the node.
 
+For a pointwise node the same rule gives each spatial partial derivative:
+`at(e)` returns the operand itself and `derivative(e)` computes its spatial
+partial in the selected coordinate direction.
+
 For a real-valued adjoint action a node may implement
 `reverse_derivative(slot, points, cotangent)`. For $y=f(e_0,\ldots,e_{k-1})$,
 `points` holds the values $p$ of all value operands at the differentiation
