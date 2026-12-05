@@ -504,7 +504,7 @@ other `Divergence` and `Curl` lowers to its composition of `Gradient`.
 The optional helper constructs source geometry from a chosen relation. This
 choice is independent of subsequent restrictions into other parents.
 Supply one entry per source slot, in slot order, with at least one entry. The
-entries use the same selections as [`side_map`](topology.md#sidemap).
+entries are the same `(cell, inclusion)` pairs used by [`side_map`](topology.md#sidemap).
 All cell handles must have the same physical mesh as their
 parent. Denote that mesh by `parent`. Empty entries, mixed parents and
 topology-owned handles raise `ValueError`. A bare slot number raises `TypeError`.
@@ -513,7 +513,7 @@ entries on `parent.topology`.
 
 | Free function | Overload | Takes | Returns |
 | ------------- | -------- | ----- | ------- |
-| `side_domain(source, *entries)` | | `source: AbstractTopology`, one side-map entry per source slot | A mesh on `source` with coordinates pulled back from the selected cells of `parent` |
+| `side_domain(source, *entries)` | | `source: AbstractTopology`, one `(CellMap, DomainMap)` pair per source slot | A mesh on `source` with coordinates pulled back from the selected cells of `parent` |
 
 Coordinate functions may be vector-valued or tensors of scalar functions.
 For a conforming interface, the library supplies parent-cell parameterisations
@@ -546,8 +546,11 @@ on the topology to read `topology_field`.
 ```python
 reference_interval = ReferenceSimplex(1)
 diagonal = StaticTopology((reference_interval,), ((1, 2),))
-plus = side_map(diagonal, subentity(square_topology[0], dimension=1, local_entity=0))
-minus = side_map(diagonal, subentity(square_topology[1], dimension=1, local_entity=1))
+K = square_topology[0].reference_cell
+plus_inclusion = subentity_inclusion(K, dimension=1, local_entity=0)
+minus_inclusion = subentity_inclusion(K, dimension=1, local_entity=1)
+plus = side_map(diagonal, (square_topology[0], plus_inclusion))
+minus = side_map(diagonal, (square_topology[1], minus_inclusion))
 plus_trace = pull_back(topology_field, plus)
 minus_trace = pull_back(topology_field, minus)
 jump = plus_trace - minus_trace
@@ -558,8 +561,8 @@ Here `facet_on_plus` pairs the first triangle with its oriented reference-edge
 inclusion, and `facet_on_minus` does the same for the second triangle.
 
 ```python
-facet_on_plus = subentity(physical_mesh[0], dimension=1, local_entity=0)
-facet_on_minus = subentity(physical_mesh[1], dimension=1, local_entity=1)
+facet_on_plus = (physical_mesh[0], plus_inclusion)
+facet_on_minus = (physical_mesh[1], minus_inclusion)
 interface_mesh = side_domain(diagonal, facet_on_plus)
 ```
 
@@ -595,14 +598,14 @@ domain `A_i.parameter_domain` or `None`. The library supplies a nonzero vector
 orthogonal to the reference inclusion with its chosen orientation. Neither
 orthogonality nor nondegeneracy is established by shape validation.
 
-For selected facets the cell-library helper `conormal(source, *facets)`
-builds the side map, obtains each outward reference normal, and calls the core
-operation above. See the [library implementation](../examples/library.md#reference-orientation).
+The cell library supplies the outward normal for a local facet of $K$. Pass
+it to `conormal` on the same side map used for the trace. See the
+[library implementation](../examples/library.md#reference-orientation).
 Reuse `facet_on_plus` from the trace example:
 
 ```python
 plus_side = side_map(interface_mesh, facet_on_plus)
-outward = conormal(interface_mesh, facet_on_plus)
+outward = conormal(plus_side, reference_facet_normal(K, 0))
 inward = -outward
 ```
 
@@ -646,7 +649,7 @@ field_gradient = gradient(u, physical_mesh)
 grad_plus = pull_back(field_gradient, plus_side)
 grad_minus = pull_back(field_gradient, minus_side)
 
-outward_minus = conormal(interface_mesh, facet_on_minus)
+outward_minus = conormal(minus_side, reference_facet_normal(K, 1))
 normal_jump = (grad_plus @ outward) + (grad_minus @ outward_minus)
 penalty = integral(normal_jump ** Integer(2), interface_mesh)
 ```

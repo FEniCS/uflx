@@ -244,10 +244,9 @@ Extend `AbstractFunctionSpace`:
 
 ### Restriction
 
-| Function                                                        | Overload | Takes                                                                                                                        | Returns                                       |
-| --------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| [`cell_inclusion(cell, parameterisation)`](topology.md#sidemap) |          | `cell: CellMap`, `parameterisation: AbstractExpression`                                                                      | A selection mapping a source slot into `cell` |
-| [`side_map(source, *entries)`](topology.md#sidemap)             |          | `source: AbstractTopology \| Mesh`, one whole cell, subentity, parameterised inclusion, or explicit map pair per source slot | A `SideMap` on `source`                       |
+| Function                                            | Overload | Takes                                                                               | Returns                 |
+| --------------------------------------------------- | -------- | ----------------------------------------------------------------------------------- | ----------------------- |
+| [`side_map(source, *entries)`](topology.md#sidemap) |          | `source: AbstractTopology \| Mesh`, one `(CellMap, DomainMap)` pair per source slot | A `SideMap` on `source` |
 
 ### Meshes
 
@@ -273,7 +272,7 @@ Extend `AbstractFunctionSpace`:
 | ------------------------------------------------------------------------ | -------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | [`transformation_law(variances, weight)`](geometry.md#transformationlaw) |          | `variances: tuple[Literal["covariant", "contravariant"], ...]`, `weight: int` | `TransformationLaw`                                                                 |
 | [`push_forward(expression, mesh, law)`](geometry.md#pushforward)         |          | `expression: AbstractExpression`, `mesh: Mesh`, `law: TransformationLaw`      | `PushForward(expression, mesh, law)`                                                |
-| [`side_domain(source, *entries)`](geometry.md#side-domains)              |          | `source: AbstractTopology`, one side-map entry per source slot                | A mesh on `source` with coordinates pulled back from the selected cells of `parent` |
+| [`side_domain(source, *entries)`](geometry.md#side-domains)              |          | `source: AbstractTopology`, one `(CellMap, DomainMap)` pair per source slot   | A mesh on `source` with coordinates pulled back from the selected cells of `parent` |
 | [`conormal(side_map, *reference_conormals)`](geometry.md#conormal)       |          | `side_map: SideMap`, `reference_conormals: tuple[AbstractExpression, ...]`    | `Conormal`                                                                          |
 
 ### Differentiation with respect to functions
@@ -385,6 +384,6 @@ Counts of the core, from the sections.
 | Abstract classes                | 9     |
 | Concrete classes                | 47    |
 | Expression node classes         | 37    |
-| Free functions                  | 53    |
+| Free functions                  | 52    |
 | Free functions with an overload | 9     |
 <!-- end generated: summary -->

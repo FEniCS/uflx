@@ -302,16 +302,19 @@ K, I = ReferenceSimplex(2), ReferenceSimplex(1)
 square = StaticTopology((K, K), ((0, 1, 2), (1, 3, 2)))
 D = create_mesh(x, euclidean_space(2))
 boundary = StaticTopology((I, I, I, I), ((0, 1), (1, 3), (3, 2), (2, 0)))
-boundary_facets = tuple(
-    subentity(D[parent], dimension=1, local_entity=edge, permutation=permutation)
-    for parent, edge, permutation in ((0, 2, 0), (1, 2, 0), (1, 0, 0), (0, 1, 1))
+incidences = ((0, 2, 0), (1, 2, 0), (1, 0, 0), (0, 1, 1))
+boundary_entries = tuple(
+    subentity(D[parent], dimension=1, local_entity=edge, permutation=p)
+    for parent, edge, p in incidences
 )
+boundary_normals = tuple(reference_facet_normal(K, edge) for _, edge, _ in incidences)
 lower = StaticTopology((K,), ((0, 1, 2),))
 left = StaticTopology((I,), ((2, 0),))
-left_facet = boundary_facets[3]  # The last boundary edge runs from vertex 2 to vertex 0.
+identity = domain_map(K, coordinate(K), K)
 ```
 
-Each marker stores a source topology and its ordered cell or facet selections.
+Each marker stores a source topology, its ordered side entries, and any
+reference normals needed for facet integration.
 The layer wraps these in a mesh and marker dictionaries. Its user code sees
 the familiar spaces, coefficients and measures:
 
@@ -331,15 +334,15 @@ from uflx.legacy import (
     inner,
 )
 
-mesh = Mesh(D, (boundary, boundary_facets))
+mesh = Mesh(D, (boundary, boundary_entries, boundary_normals))
 V = FunctionSpace(mesh, "Lagrange", 1)
 W = VectorFunctionSpace(mesh, "Lagrange", 1)
 u, v = TrialFunction(V), TestFunction(V)
 f, q = Coefficient(V, "f"), Coefficient(W, "q")
 kappa = Constant("kappa")
 n = FacetNormal(mesh)
-dx = Measure("dx", domain=mesh, subdomain_data={1: (lower, (D[0],))})
-ds = Measure("ds", domain=mesh, subdomain_data={1: (left, (left_facet,))})
+dx = Measure("dx", domain=mesh, subdomain_data={1: (lower, ((D[0], identity),), ())})
+ds = Measure("ds", domain=mesh, subdomain_data={1: (left, boundary_entries[3:], boundary_normals[3:])})
 
 a = kappa * inner(grad(u), grad(v)) * dx
 L = inner(f, v) * dx(1) - inner(div(q), v) * dx + inner(inner(q, n), v) * ds(1)

@@ -32,8 +32,10 @@ The solver gives the coordinate function `x` the vertex values
 ```python
 x = function(X_space, "x")
 D = create_mesh(x, euclidean_space(2))
-facet_on_plus = subentity(D[0], dimension=1, local_entity=0)
-facet_on_minus = subentity(D[1], dimension=1, local_entity=1)
+plus_inclusion = subentity_inclusion(K, dimension=1, local_entity=0)
+facet_on_plus = (D[0], plus_inclusion)
+minus_inclusion = subentity_inclusion(K, dimension=1, local_entity=1)
+facet_on_minus = (D[1], minus_inclusion)
 E = side_domain(diagonal, facet_on_plus)
 
 V_D = function_space(D, V.element)
@@ -63,8 +65,8 @@ usual cell-size factor $1/h$.
 ```python
 import numpy as np
 
-n_p = conormal(E, facet_on_plus)
-n_m = conormal(E, facet_on_minus)
+n_p = conormal(plus, reference_facet_normal(K, 0))
+n_m = conormal(minus, reference_facet_normal(K, 1))
 jump_u = u_p * n_p + u_m * n_m
 jump_v = v_p * n_p + v_m * n_m
 avg_grad_u = (du_p + du_m) / Integer(2)
@@ -91,8 +93,8 @@ Use the topology `square`, diagonal and reference coordinate `X = coordinate(K)`
 above. Write `u_ref = ReferenceValue(u, V_D)` for its scalar reference field on `square` and select the same edges on the topology.
 
 ```python
-plus_T = side_map(diagonal, subentity(square[0], dimension=1, local_entity=0))
-minus_T = side_map(diagonal, subentity(square[1], dimension=1, local_entity=1))
+plus_T = side_map(diagonal, (square[0], plus_inclusion))
+minus_T = side_map(diagonal, (square[1], minus_inclusion))
 ```
 
 The traces are
@@ -235,8 +237,9 @@ uses the parent coordinate map:
 ```python
 fluid_cells = StaticTopology((K,), ((0, 1, 2),))
 solid_cells = StaticTopology((K,), ((1, 3, 2),))
-F = side_domain(fluid_cells, D[0])
-S = side_domain(solid_cells, D[1])
+identity = domain_map(K, coordinate(K), K)
+F = side_domain(fluid_cells, (D[0], identity))
+S = side_domain(solid_cells, (D[1], identity))
 
 interface = StaticTopology((I,), ((1, 2),))
 facet_on_fluid = subentity(F[0], dimension=1, local_entity=0)
@@ -249,7 +252,7 @@ G_in = side_domain(inlet, inlet_facet)
 ```
 
 The two interface selections refer to the fluid and solid cells. To read a field
-on `D` from the fluid side, select the same edge with `subentity(D[0], 1, 0)`. The package uses markers and entity maps to select the concrete cells,
+on `D` from the fluid side, select the same edge with `subentity(D[0], dimension=1, local_entity=0)`. The package uses markers and entity maps to select the concrete cells,
 then supplies their data to this local configuration.
 
 ### Fields and bulk terms
@@ -332,8 +335,8 @@ The interface is the image of the coordinate trace from `F`.
 The outward normals on this conforming interface point in opposite directions.
 
 ```python
-n_fluid = conormal(G, facet_on_fluid)
-n_solid = conormal(G, facet_on_solid)
+n_fluid = conormal(from_fluid, reference_facet_normal(K, 0))
+n_solid = conormal(from_solid, reference_facet_normal(K, 1))
 ```
 
 Lowering follows the [facet example](#from-the-facet-integral-to-a-kernel):
@@ -461,7 +464,7 @@ and `P = ReferenceSimplex(0)`. Each example describes a local configuration.
   `subentity(B[0], dimension=0, local_entity=1)` and `subentity(B[1], dimension=0, local_entity=0)`.
 - To read from both a parent mesh and its boundary submesh, use the parent facet
   selection for the first side map. For a whole interval cell of the submesh
-  `M`, pass `M[0]` directly to the second side map.
+  `M`, use the entry `(M[0], domain_map(I, coordinate(I), I))`.
 - For a periodic interface, select a facet in each parent. The two inclusions
   can have physical images separated by a period.
 - A triangle–quadrilateral interface has
@@ -470,7 +473,7 @@ and `P = ReferenceSimplex(0)`. Each example describes a local configuration.
 - For a prism `U3[0]` in Basix numbering, `subentity(U3[0], dimension=2, local_entity=0)`
   selects `triangle_face` and `subentity(U3[0], dimension=2, local_entity=1)`
   selects `quad_face`. Given a source `S` with these two slot types in
-  that order, `side_map(S, triangle_face, quad_face)` takes both selections.
+  that order, `side_map(S, triangle_face, quad_face)` takes both entries.
   Integration over the two-slot domain adds the two face contributions.
 
 See [Local fields and library bindings](local_bindings.md) for reusing fields

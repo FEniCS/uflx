@@ -287,19 +287,16 @@ Each source slot selects a parent slot and a reference inclusion.
 
 ### Selecting a subentity
 
-The cell library supplies `subentity(cell, dimension, local_entity, permutation=0)`.
-It returns an oriented selection. Its `cell` is the supplied cell handle from a
-topology or mesh, such as `T[0]` or `mesh[0]`. Its `inclusion` is the reference
-map into that cell. The selection retains the local entity number used for
-both the inclusion and the reference facet normal.
+The cell library supplies `subentity_inclusion(K, *, dimension, local_entity, permutation=0)`.
+It returns a `DomainMap` into the parent reference cell `K`.
 
-`dimension` is an integer with `0 <= dimension < cell.reference_cell.dimension`.
+`dimension` is an integer with `0 <= dimension < K.dimension`.
 `local_entity` selects an entity among those of that dimension in the library's
 reference-cell numbering. For example, on a tetrahedron, dimension 0 selects a
 vertex, 1 an edge and 2 a face. Each can be selected directly.
 
 For the selected entity's reference cell $F$, the inclusion maps
-$F$ into `cell.reference_cell`. Its parameterisation sends the vertices of $F$
+$F$ into $K$. Its parameterisation sends the vertices of $F$
 to the selected entity's vertices in the order specified by `permutation`.
 Code 0 uses the library's canonical order. The library defines the admissible
 local entity numbers and permutation codes for each cell and entity type.
@@ -307,21 +304,21 @@ It can accept scalar integer selectors supplied at evaluation, provided the
 reference cell $F$ is determined when the subentity is selected. For example,
 a runtime edge number on a triangle always selects a reference interval.
 
-Pass the selection directly to [`side_map`](#sidemap) or, for a physical parent,
-[`side_domain`](geometry.md#side-domains). To work in reference coordinates
-alone, use the selection’s `inclusion`. For a selected facet, the cell library supplies
-`conormal(source, selection)` to compute the physical outward unit conormal.
-Reversing the facet parameterisation preserves its outward direction.
+Given a topology or mesh cell handle, the cell library also supplies
+`subentity(cell, *, dimension, local_entity, permutation=0)`. It returns
+the pair `(cell, A)`, where `A` is the inclusion for `cell.reference_cell`
+with the same dimension, local entity number and permutation. Pass this
+pair directly to [`side_map`](#sidemap) or, for a physical parent,
+[`side_domain`](geometry.md#side-domains).
 
-A whole-cell selection is just its handle, for example `mesh[0]`. The source
-slot must have the same reference cell, including its reference coordinates.
-For an interior point or a cut, `cell_inclusion(mesh[0], xi)` supplies the
-parent reference coordinates. If the source slot has reference cell $F$ and
-the parent has reference cell $K$, the resulting inclusion is
-`domain_map(F, xi, K)`. A point can use a domain-independent position. A cut
-can use a parameterisation varying over $F$. When the side map is built,
-`xi` must be a real vector of shape `(K.dimension,)`, with domain $F$ or
-`None`, no argument spaces and no free indices.
+For a whole cell with reference cell $K$, use the identity inclusion,
+`(cell, domain_map(K, coordinate(K), K))`. The source slot must also have
+reference cell $K$. For an interior point or a cut with source reference
+cell $F$, use `(cell, domain_map(F, xi, K))`. A point can use a
+domain-independent position. A cut can use a parameterisation varying
+over $F$. In both cases `xi` gives the parent reference coordinates as a
+real vector of shape `(K.dimension,)`, with domain $F$ or `None`, no
+argument spaces and no free indices.
 
 ### `SideMap`
 
@@ -346,15 +343,10 @@ topology determines its reference cells.
 
 | Free function | Overload | Takes | Returns |
 | ------------- | -------- | ----- | ------- |
-| `cell_inclusion(cell, parameterisation)` | | `cell: CellMap`, `parameterisation: AbstractExpression` | A selection mapping a source slot into `cell` |
-| `side_map(source, *entries)` | | `source: AbstractTopology \| Mesh`, one whole cell, subentity, parameterised inclusion, or explicit map pair per source slot | A `SideMap` on `source` |
+| `side_map(source, *entries)` | | `source: AbstractTopology \| Mesh`, one `(CellMap, DomainMap)` pair per source slot | A `SideMap` on `source` |
 
-The factory stores each selection as a `(cell, inclusion)` pair in the node’s
-`entries` tuple. A whole cell uses the identity inclusion. A subentity supplies
-its oriented inclusion. A parameterised selection takes its source reference
-cell from the corresponding slot. An explicit `(CellMap, DomainMap)` pair
-is stored directly. The first cell determines `parent`.
-Names for the handles are ordinary Python bindings, not part of map identity.
+The factory constructs `SideMap(source, entries)` with the pairs in source-slot order.
+The first cell determines `parent`.
 
 Continue with one interval slot for the edge, ordered from vertex label 1
 to vertex label 2. In the example library, triangle edges 0 and 1 have local
@@ -365,8 +357,8 @@ above, both selected edges already run from label 1 to label 2.
 I = ReferenceSimplex(1)              # Unit reference interval.
 S = StaticTopology((I,), ((1, 2),))  # One edge slot.
 
-facet_on_a = subentity(cell_a, dimension=1, local_entity=0)
-facet_on_b = subentity(cell_b, dimension=1, local_entity=1)
+inclusion_a = subentity_inclusion(K, dimension=1, local_entity=0)
+inclusion_b = subentity_inclusion(K, dimension=1, local_entity=1)
 ```
 
 ```{figure} ../figures/reference-slots.*
@@ -376,7 +368,7 @@ facet_on_b = subentity(cell_b, dimension=1, local_entity=1)
 
 These are reference triangles, not placements of cells in physical space.
 Each slot has its own copy. Bold numbers are library vertex labels. The
-highlighted edges show the inclusions in `facet_on_a` and `facet_on_b`. The arrows
+highlighted edges show the inclusions in `(cell_a, inclusion_a)` and `(cell_b, inclusion_b)`. The arrows
 follow the source ordering from label 1 to label 2.
 ```
 
@@ -402,8 +394,8 @@ flowchart LR
 Each side map selects a parent slot and its inclusion:
 
 ```python
-side_a = side_map(S, facet_on_a)
-side_b = side_map(S, facet_on_b)
+side_a = side_map(S, (cell_a, inclusion_a))
+side_b = side_map(S, (cell_b, inclusion_b))
 u_a_on_side = pull_back(u, side_a)
 u_b_on_side = pull_back(u, side_b)
 jump = u_a_on_side - u_b_on_side
@@ -413,7 +405,7 @@ The [library example](../examples/library.md#worked-edge-inclusions) gives
 the formulas for the two edge inclusions.
 
 There is one entry in each side map because `S` has one slot. In
-`facet_on_b`, the cell handle selects the parent cell and the inclusion specifies
+`(cell_b, inclusion_b)`, the cell handle selects the parent cell and the inclusion specifies
 the reference points at which its field is read. Both inclusions respect the source vertex order,
 so the two traces read corresponding points along the edge.
 
@@ -440,8 +432,6 @@ jump_on_I = pull_back(jump, edge)        # Their difference, on I.
 Equivalently, select the parent cell first and apply its reference inclusion:
 
 ```python
-inclusion_a = facet_on_a.inclusion
-inclusion_b = facet_on_b.inclusion
 u_a_on_I = pull_back(u_a, inclusion_a)
 u_b_on_I = pull_back(u_b, inclusion_b)
 ```

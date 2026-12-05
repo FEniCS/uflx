@@ -282,15 +282,17 @@ and 7 on cell 1. These snippets describe symbolic values, not numerical
 execution by the core:
 
 ```python
-point = StaticTopology((ReferenceSimplex(0),), ((0,),))
+P = ReferenceSimplex(0)
+point = StaticTopology((P,), ((0,),))
 xi = tensor((Float(0.5),))
-midpoint = cell_inclusion(D[0], xi)
+A = domain_map(P, xi, K)
+midpoint = (D[0], A)
 right_endpoint = subentity(D[0], dimension=0, local_entity=1)
 left_endpoint = subentity(D[1], dimension=0, local_entity=0)
 
-pull_back(f, side_map(point, midpoint))        # Physical coordinate 0.5; value 2.
-pull_back(f, side_map(point, right_endpoint))  # Physical coordinate 1; value 2.
-pull_back(f, side_map(point, left_endpoint))   # Physical coordinate 1; value 7.
+pull_back(f, side_map(point, midpoint))               # Physical coordinate 0.5; value 2.
+pull_back(f, side_map(point, right_endpoint))   # Physical coordinate 1; value 2.
+pull_back(f, side_map(point, left_endpoint))    # Physical coordinate 1; value 7.
 ```
 
 The last two expressions are the two traces at the interface. Physical
@@ -300,8 +302,8 @@ For a mesh `D_overlap` whose two cells both occupy $[0, 1]$, let $g$ again
 have values 2 and 7 on the respective cells:
 
 ```python
-from_first = side_map(point, cell_inclusion(D_overlap[0], xi))
-from_second = side_map(point, cell_inclusion(D_overlap[1], xi))
+from_first = side_map(point, (D_overlap[0], A))
+from_second = side_map(point, (D_overlap[1], A))
 pull_back(g, from_first)   # Physical coordinate 0.5; value 2.
 pull_back(g, from_second)  # Physical coordinate 0.5; value 7.
 ```
@@ -317,7 +319,10 @@ position `xi` in that cell’s reference coordinates. A position can be a
 runtime vector with one component per parent reference dimension.
 
 ```python
-points = tuple(cell_inclusion(D[parent], xi) for parent, xi in point_positions)
+points = tuple(
+    (D[parent], domain_map(F, xi, D[parent].reference_cell))
+    for F, (parent, xi) in zip(S.cell_types, point_positions, strict=True)
+)
 P = side_domain(S, *points)
 inside = side_map(P, *points)
 values = pull_back(pull_back(f, inside), P[0])

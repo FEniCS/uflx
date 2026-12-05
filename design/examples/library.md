@@ -124,7 +124,7 @@ def static_side_map(parent, source, *parent_slots):
     for i, j in enumerate(parent_slots):
         F, K = S.cell_types[i], T.cell_types[j]
         positions = tensor(tuple(K.vertices[T.cells[j].index(v)] for v in S.cells[i]))
-        entries.append(cell_inclusion(parent[j], affine_map(F, positions)))
+        entries.append((parent[j], domain_map(F, affine_map(F, positions), K)))
     return side_map(source, *entries)
 ```
 
@@ -136,24 +136,20 @@ passed to both `side_domain` and `side_map` for the same source topology.
 def mesh_entries(mesh, reference):
     if reference.parent != mesh.topology:
         raise ValueError("The reference relation must belong to the mesh topology.")
-    return tuple(
-        cell_inclusion(mesh[cell.cell_slot], inclusion.parameterisation)
-        for cell, inclusion in reference.entries
-    )
+    return tuple((mesh[cell.cell_slot], inclusion) for cell, inclusion in reference.entries)
 ```
 
 #### Worked edge inclusions
 
 The [topological-mesh walkthrough](../language/topology.md#sidemap) selects
 edge 0 of triangle A and edge 1 of triangle B with
-[`subentity`](../language/topology.md#selecting-a-subentity). The same selection on a
-one-cell topology gives the reference inclusion on its own.
+[`subentity_inclusion`](../language/topology.md#selecting-a-subentity). Both inclusions
+are defined on the reference cells alone.
 
 ```python
 K = ReferenceSimplex(2)
-T = StaticTopology((K,), ((0, 1, 2),))
-inclusion_a = subentity(T[0], dimension=1, local_entity=0).inclusion
-inclusion_b = subentity(T[0], dimension=1, local_entity=1).inclusion
+inclusion_a = subentity_inclusion(K, dimension=1, local_entity=0)
+inclusion_b = subentity_inclusion(K, dimension=1, local_entity=1)
 ```
 
 In this library the two edges have local vertex orders (1, 2) and (0, 2).
@@ -174,11 +170,9 @@ conormal away from the parent centroid. Interior cuts require a different
 orientation policy. The core only transports and normalises the supplied vector.
 
 ```python
-def reference_facet_normal(facet):
-    A = facet.inclusion
-    F, K = A.parameter_domain, facet.cell.reference_cell
-    if F.dimension != K.dimension - 1:
-        raise ValueError("Expected a facet of the parent cell.")
+def reference_facet_normal(K, local_facet):
+    A = subentity_inclusion(K, dimension=K.dimension - 1, local_entity=local_facet)
+    F = A.parameter_domain
     J = jacobian(A)
     m = tensor(tuple(
         determinant(tensor(tuple(
@@ -196,19 +190,9 @@ def reference_facet_normal(facet):
     return (away / absolute(away)) * m / ((m @ m) ** Float(0.5))
 ```
 
-This implementation assumes a nondegenerate affine facet. Basix supplies the
-same unit normal from the local facet number carried by the selection.
-The cell library combines its lookup with the core physical mapping operation:
-
-```python
-from uflx.geometry import conormal as core_conormal
-
-def conormal(source, *facets):
-    side = side_map(source, *facets)
-    return core_conormal(side, *(reference_facet_normal(facet) for facet in facets))
-```
-
-The Basix implementation is available as `uflx_basix.facets.conormal`.
+This implementation assumes a nondegenerate affine facet. Basix looks up
+the same outward unit normal by local facet number in
+`uflx_basix.facets.reference_facet_normal`.
 
 ## The unit simplex as a reference cell
 
@@ -267,6 +251,7 @@ from uflx import (
     Base,
     Function,
     conjugate,
+    conormal,
     curl as core_curl,
     divergence,
     form,
@@ -370,19 +355,19 @@ def arguments(expression):
     return tuple(found[n] for n in sorted(found))
 
 
-def restrict(obj, relation, entries):
+def restrict(obj, relation, normals):
     # The legacy apply_restrictions, at construction: the largest subtrees on the
     # mesh are pulled back to E, and the facet normal of the mesh becomes the
     # normal of E.
     if is_facet_normal(obj):
-        return conormal(relation.source, *entries)
+        return conormal(relation, *normals)
     if isinstance(obj, tuple):
-        return tuple(restrict(item, relation, entries) for item in obj)
+        return tuple(restrict(item, relation, normals) for item in obj)
     if not isinstance(obj, AbstractExpression) or obj.domain is None:
         return obj
     if not contains(obj, is_facet_normal):
         return pull_back(obj, relation)
-    return obj.__class__(*restrict(obj.construction_arguments, relation, entries))
+    return obj.__class__(*restrict(obj.construction_arguments, relation, normals))
 
 
 class Mesh:
@@ -415,10 +400,10 @@ class Measure:
         elif self.integral_type == "ds":
             region = mesh.boundary
         if region is not None:
-            source, entries = region
+            source, entries, normals = region
             E = side_domain(source, *entries)
             relation = side_map(E, *entries)
-            integrand = restrict(integrand, relation, entries)
+            integrand = restrict(integrand, relation, normals)
         else:
             E = integrand.domain if mesh is None else mesh.domain
         expression = integral(integrand, E)
