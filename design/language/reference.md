@@ -54,9 +54,7 @@ classDiagram
     Base <|-- AbstractExtent
     Base <|-- AbstractDomain
     AbstractDomain <|-- AbstractCoordinateDomain
-    Base <|-- AbstractCellType
     AbstractCoordinateDomain <|-- AbstractReferenceCell
-    AbstractCellType <|-- AbstractReferenceCell
     Base <|-- AbstractTopology
     Base <|-- AbstractFunctionSpace
 ```
@@ -380,8 +378,8 @@ Counts of the core, from the sections.
 <!-- generated: summary, run design/appendices.py to update -->
 | Quantity                        | Count |
 | ------------------------------- | ----- |
-| Classes                         | 56    |
-| Abstract classes                | 9     |
+| Classes                         | 55    |
+| Abstract classes                | 8     |
 | Concrete classes                | 47    |
 | Expression node classes         | 37    |
 | Free functions                  | 52    |

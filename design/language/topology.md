@@ -68,13 +68,14 @@ Worked examples for this chapter: [the unit simplex](../examples/library.md#the-
 
 ### `AbstractCellType`
 
-`AbstractCellType` describes a cell type with numbered vertices.
+`AbstractCellType` is a protocol for cell descriptors. A descriptor supplies
+two integer properties: `dimension`, its nonnegative topological dimension,
+and `num_vertices`, its positive number of numbered vertices.
 
-| `AbstractCellType` | |
-| ------------------ | - |
-| Extends | `Base` |
-| Provides | `dimension`, the nonnegative topological dimension as an `int`, and `num_vertices`, the positive number of vertices as an `int` |
-| Defined by | A subclass outside the core, such as `Simplex` |
+A topology can derive its descriptors from its construction arguments. When
+a library stores a descriptor itself as a symbolic construction argument,
+it defines the descriptor as a `Base` node, as in the
+[simplex example](../examples/library.md#the-simplex-as-a-cell-type).
 
 The library defines facets and other sub-entities and supplies their reference
 maps. General inclusions, such as cuts, need not follow sub-entities.
@@ -87,7 +88,8 @@ are not required by the core.
 
 | `AbstractReferenceCell` |                                                                                                                                                            |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Extends                 | `AbstractCoordinateDomain`, `AbstractCellType` |
+| Extends                 | `AbstractCoordinateDomain` |
+| Implements              | `AbstractCellType` |
 | Defined by              | A subclass outside the core, such as [`ReferenceSimplex`](../examples/library.md#the-unit-simplex-as-a-reference-cell)                                                   |
 
 ## Topology

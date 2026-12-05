@@ -50,7 +50,7 @@ triangle with vertices $(0, 0)$, $(1, 0)$ and $(0, 1)$.
 $n + 1$ vertices. `Simplex(0)` is a point.
 
 ```python
-class Simplex(AbstractCellType):
+class Simplex(Base):
     identifier = "library.Simplex"
 
     def __init__(self, n: int):
