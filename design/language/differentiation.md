@@ -29,8 +29,7 @@ which operands take the value at the differentiation point.
 | Geometry preparation and inner derivatives | D21–D23, D13 |
 | Independent expression | L10 |
 | Variable | D11 |
-| Local extension rule, if applicable | Explicit recipe rule, then the [node’s forward derivative](extensions.md#rule-tables) |
-| Application derivative | D12 |
+| Local rule, if applicable | Explicit recipe rule, then the [node’s forward rule](extensions.md#rule-tables), including D12 for `Apply` and D19–D20, D03–D04 for `Power` |
 | Derivative fallback | B02, D01–D02, D19–D20, D03–D10, L04, L01, ST01, L02–L03, in order, with $\delta b = \mathrm{D} b$ |
 
 ### Geometry preparation

@@ -47,9 +47,19 @@ and `derivative(e)` computes its symbolic directional derivative. The method
 returns the derivative expression. An explicitly supplied recipe rule takes
 precedence and may return `None` to defer to the node.
 
+A node whose formula depends on which operands vary can implement
+`forward_derivative_with_dependencies(at, derivative, depends_on_variable)`
+in place of `forward_derivative`. The pass tests the original operand for
+free dependence on any differentiation variable, after geometry preparation
+and before point substitution. `Power` uses this query on its exponent.
+`Apply` uses it on its form and the members of each argument slot.
+
 For a pointwise node the same rule gives each spatial partial derivative:
 `at(e)` returns the operand itself and `derivative(e)` computes its spatial
-partial in the selected coordinate direction.
+partial in the selected coordinate direction. For a dependency-aware rule,
+the spatial pass treats domain-independent operands as fixed (SH16).
+Spatial differentiation of an application follows ST10 and holds its
+supplied arguments fixed.
 
 For a real-valued adjoint action a node may implement
 `reverse_derivative(slot, points, cotangent)`. For $y=f(e_0,\ldots,e_{k-1})$,
