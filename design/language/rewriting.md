@@ -147,7 +147,7 @@ vector field `u`, differentiating `u[0]` in direction `h` gives
 
 | Rule | Node class | Operands | Operations that commute |
 | --- | --- | --- | --- |
-| ST01 | `Indexed`, `ComponentTensor`, `IndexSum`, `BroadcastTo`, `Form`, `DirectionalDerivative`; full application of a `Form` uses SB16 instead; nested derivatives follow D13 | The expression operand (`value` for `BroadcastTo`, `f` for `DirectionalDerivative`, `e` for `Form`) | `Apply`, `DirectionalDerivative`, spatial partial derivative |
+| ST01 | `Indexed`, `ComponentTensor`, `IndexSum`, `BroadcastTo`, `Form`, `DirectionalDerivative`; full application of a `Form` follows SB16, full application of a `DirectionalDerivative` follows ST17, and nested derivatives follow D13 | The expression operand (`value` for `BroadcastTo`, `f` for `DirectionalDerivative`, `e` for `Form`) | `Apply`, `DirectionalDerivative`, spatial partial derivative |
 
 ### Linearity
 

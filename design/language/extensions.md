@@ -51,7 +51,7 @@ A node whose formula depends on which operands vary can implement
 `forward_derivative_with_dependencies(at, derivative, depends_on_variable)`
 in place of `forward_derivative`. The pass tests the original operand for
 free dependence on any differentiation variable, after geometry preparation
-and before point substitution. `Power` uses this query on its exponent.
+and before point substitution. `Division` uses this query on its denominator and `Power` on its exponent.
 `Apply` uses it on its form and the members of each argument slot.
 
 For a pointwise node the same rule gives each spatial partial derivative:

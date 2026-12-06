@@ -233,7 +233,7 @@ derivative, and the predicate itself stays undifferentiated.
 | --- | --- | --- |
 | B02 | `Conditional(p, a, b)`, numerical | `conditional(p_at, delta_a, delta_b)`; for a directional derivative, `p_at` is `p` with the differentiation point substituted under SB18; for a spatial derivative it is `p` unchanged |
 | D01 | `Product(b, c)` | $\delta b \, c + b \, \delta c$ |
-| D02 | `Division(b, c)` | $\delta b / c - (b \, \delta c) / (c c)$ |
+| D02 | `Division(b, c)` | When SH15 or SH16 establishes that the denominator is fixed, use $\delta b / c$. Otherwise use $\delta b / c - (b \, \delta c) / (c c)$ |
 
 ### Powers
 
