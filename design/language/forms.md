@@ -606,7 +606,7 @@ including sums, are rejected; use `apply` instead.
 Retained entries keep their order and identities. If a retained function
 occurs free in any supplied value under the construction walk, raise
 `ValueError`; explicitly `rebind` it first. Internal binders may freshen.
-As in full application (SB16), slot substitution treats `Function` labels as opaque.
+As in full application (SB16), slot substitution preserves declared identity labels, including those of functions and library inputs. Derived index labels follow the same rules as in full application.
 For example, with `w = function(V, ("coefficient", u))`, supplying `a` for `u`
 in `form(u * w, (u,))` gives `a * w` with the original coefficient `w`.
 Conjugation and promotion follow `Apply`. An empty mapping returns `form`;

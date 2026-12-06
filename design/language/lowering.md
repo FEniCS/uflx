@@ -31,7 +31,7 @@ To fill selected outer slots, use [partial application](forms.md#partial-applica
 
 | Rule | Form $f$ | Rewrite of `Apply(f, G)` |
 | --- | --- | --- |
-| SB16 | `Form(e, entries)`, with $n=$ `len(e.argument_spaces)` | Promote the values in `G[n:]` and substitute them simultaneously for `entries` in `e` (SB07–SB14). Slot substitution treats `Function` labels as opaque and preserves the form's free-index names. Other derived index labels follow SB09. For conjugated entries use the conjugate value for the function. Handle product-space members together. Apply the resulting body to `G[:n]`. |
+| SB16 | `Form(e, entries)`, with $n=$ `len(e.argument_spaces)` | Promote the values in `G[n:]` and substitute them simultaneously for `entries` in `e` (SB07–SB14). Slot substitution preserves declared identity labels and the form's free-index names. Derived `Index` labels outside those free names are rebuilt under SB09, with capture-avoidance labels kept fixed. For conjugated entries use the conjugate value for the function. Handle product-space members together. Apply the resulting body to `G[:n]`. |
 | ST17 | `DirectionalDerivative(b, x, a, h)` | Freshen the derivative binder for all members of `G` under SB17, giving body `b_new` and variable `x_new`. Return `DirectionalDerivative(apply(b_new, G), x_new, a, h)`. The applied slots belong to the body, including when the point or direction is itself a form. |
 | B01 | `Conditional(p, a, b)` | `conditional(p, apply(a, G), apply(b, G))`; both branches receive the same arguments; the predicate has no argument slots |
 | ST02 | `Product(a, b)`, with $n$ the arity of $a$ | `Product(apply(a, G[:n]), apply(b, G[n:]))` |
