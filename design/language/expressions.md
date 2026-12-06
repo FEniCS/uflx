@@ -125,6 +125,13 @@ For numerical expressions, the scalar type is the arithmetic in which the
 expression is evaluated, not a statement about the value. A real `SquareRoot`, `Logarithm` or `Power` whose
 value is not a real number, such as `square_root(Integer(-1))`, is undefined.
 
+For each UFLx scalar operation with a C complex counterpart, the numerical
+result follows C Annex G wherever it specifies the result. This includes
+signed zeros, branch cuts, infinities and NaNs. Where Annex G permits several
+results, an individual UFLx operation may require a particular permitted result,
+as [`Power`](#power) does for exponent one.
+[C draft N3220, Annex G](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3220.pdf#page=554).
+
 ### Domain
 
 An expression's `domain` identifies where it is defined:
@@ -531,14 +538,19 @@ a wider range of elementary functions.
 | Static type     | Value shape `()`                    |
 
 For a complex operand, `Logarithm` is the principal logarithm and `SquareRoot`
-is the principal square root. On the negative real axis, both follow the
-signed-zero convention in [C Annex G](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3220.pdf#page=554).
-For $x < 0$, an imaginary part of $+0$ selects the limit from above and an
-imaginary part of $-0$ selects the limit from below. Thus the imaginary part
-of `Logarithm` is $+\pi$ or $-\pi$,
-respectively, and `SquareRoot` gives $+i\sqrt{-x}$ or $-i\sqrt{-x}$. The
-principal complex value of [`Power`](#power) uses the same branch
-as `Logarithm`.
+is the principal square root. For $x < 0$, the sign of the imaginary zero
+selects the side of the branch cut. At $x+0i$ the logarithm has imaginary
+part $+\pi$ and the square root is $+i\sqrt{-x}$. At $x-0i$ the corresponding
+values are $-\pi$ and $-i\sqrt{-x}$. The principal complex value of
+[`Power`](#power) uses the same branch as `Logarithm`.
+[C draft N3220, §7.3.3 ¶1](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3220.pdf#page=210).
+
+`SquareRoot` commutes with complex conjugation, including the signs of zero
+components. For positive real $x$, the roots of $x+0i$ and $x-0i$ are
+$\sqrt{x}+0i$ and $\sqrt{x}-0i$, respectively. At the origin, either sign of
+the real input zero gives a positive real zero, and the imaginary zero retains
+its input sign.
+[C draft N3220, Annex G.6.5.2 ¶1](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3220.pdf#page=563).
 
 ~~~{dropdown} Why `SquareRoot` is a node class
 IEEE 754 requires correct rounding for real square root. The expression
