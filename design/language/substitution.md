@@ -92,7 +92,7 @@ chapter shows the two possible outcomes.
 | SB06 | Making a binder fresh for given values | Rename each bound name that occurs free in any of those values on the construction walk. Rename it only within its scope. |
 | SB07 | Choose eligible keys | In this scope, drop any key that contains a free use of a name declared by this binder. |
 | SB08 | Choose fresh names | Find the eligible keys that actually match in this scope, respecting outermost matches and nested scopes. Ignore matches inside labels for this step. Make the binder fresh for the corresponding values in structural key order. |
-| SB09 | Rebuild the scope | Apply the eligible substitutions to the original scoped operands, including label reconstruction under SB05. Rename the original bound occurrences. |
+| SB09 | Rebuild the scope | Apply the eligible substitutions to the original scoped operands, including label reconstruction under SB05. Rename the original bound occurrences. If rebuilding an index declaration would capture a free index or merge two declarations in the same binder, give the bound index a fresh name throughout its scope. |
 | SB10 | Visit operands outside the scope | Use the original mapping, including pairs dropped for the scoped operands. |
 
 A key with no eligible match has no effect. For a fixed composition such as
