@@ -197,9 +197,9 @@ in another, or occur nonlinearly as a free parameter.
 | Free function                 | `form(expression, arguments)`                                                                                                                                                                      |
 | Takes                         | `expression: AbstractExpression`, `arguments: tuple[Argument[Function \| Conjugate], ...]` |
 | Properties | `expression`, the body of the form, and `arguments`, the ordered binding declarations described below |
-| Requires                      | Every function in `arguments` distinct; each tuple entry has one scalar type; no bound function occurs free in any resulting argument space, including inherited slots |
+| Requires                      | Every function in `arguments` distinct; each tuple entry has one scalar type; no bound function occurs free in the output domain or in any resulting argument space, including inherited slots |
 | Static type                   | That of the expression, with the argument spaces of the expression followed by the space `V` of each entry `v`, `conjugate_space(V)` of each entry `conjugate(v)`, or the `tuple` of the spaces of the members of a `tuple` entry, in order |
-| Raises                        | `ValueError` for a conjugated expression that is not a function, a repeated function, a tuple with fewer than two members or mixed scalar types, or an argument space depending on a bound function |
+| Raises                        | `ValueError` for a conjugated expression that is not a function, a repeated function, a tuple with fewer than two members or mixed scalar types, or a bound function occurring free in the output domain or an argument space |
 
 Each entry of `arguments` declares one new argument slot:
 
@@ -233,9 +233,11 @@ order from the static type.
 
 A form may depend nonlinearly on free parameters while remaining multilinear
 in its declared arguments: mathematically, $a(x;v,u)$. Geometry $x$ can be such
-a parameter without occupying an argument slot. Argument-space independence
-is checked through construction dependencies, including domains and maps;
-labels are opaque. It applies also to slots inherited from `expression`.
+a parameter without occupying an argument slot. The independence check walks
+the construction dependencies of the output domain and of each argument space,
+including inherited slots. Labels are opaque. A form may bind a field on a
+fixed mesh. Binding the coordinate field that defines the form's output mesh
+raises `ValueError`.
 Spaces may depend on free geometry parameters, but differentiation in such a
 parameter requires the fixed-space representation described under
 [geometry dependence](differentiation.md#geometry-preparation).
