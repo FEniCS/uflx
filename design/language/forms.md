@@ -606,6 +606,9 @@ including sums, are rejected; use `apply` instead.
 Retained entries keep their order and identities. If a retained function
 occurs free in any supplied value under the construction walk, raise
 `ValueError`; explicitly `rebind` it first. Internal binders may freshen.
+As in full application (SB16), slot substitution treats `Function` labels as opaque.
+For example, with `w = function(V, ("coefficient", u))`, supplying `a` for `u`
+in `form(u * w, (u,))` gives `a * w` with the original coefficient `w`.
 Conjugation and promotion follow `Apply`. An empty mapping returns `form`;
 supplying every outer entry returns the body, including any inherited slots.
 
@@ -640,7 +643,9 @@ walk. Unsupported binders are Python type errors. An empty mapping returns `bind
 
 Rebinding preserves alpha-equivalence: corresponding bound occurrences refer
 to the same lexical declarations, with free names and parameter signatures
-unchanged. It does not change structural equality, interning or structural keys:
+unchanged. In the coefficient example above, rebinding `u` to `v` gives
+`form(v * w, (v,))` with the same `w`.
+Rebinding does not change structural equality, interning or structural keys:
 differently named binders need not compare equal. Dependent parameter types
 are not identified by alpha-renaming.
 

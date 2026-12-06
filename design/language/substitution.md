@@ -34,7 +34,7 @@ Directional differentiation must expose it before using the value walk.
 | Rule | Walk or condition | Definition |
 | ---- | ----------------- | ---------- |
 | SB20 | Free occurrence | Look for a structurally equal name on the chosen walk. Ignore occurrences bound in that operand, the declaration of the name itself, and names mentioned only inside labels. |
-| SB21 | Construction walk | Follow construction dependencies, including domains, maps, spaces and the spaces of declared functions. Respect the scopes below. Rebuild [derived labels](expressions.md#derived-indices) even though their contents add no free occurrences. |
+| SB21 | Construction walk | Follow construction dependencies, including domains, maps, spaces and the spaces of declared functions. Respect the scopes below. Explicit `replace` rebuilds [derived labels](expressions.md#derived-indices) even though their contents add no free occurrences. |
 | SB22 | Value walk | Follow expression value operands and index operands within their scopes. A `Function` contributes itself. Leave spaces, labels, domains, maps and other non-expression metadata untouched. |
 
 The space of a declared function can depend on other free names.
@@ -88,8 +88,8 @@ chapter shows the two possible outcomes.
 
 | Rule | Applies to | Requirement |
 | ---- | ---------- | ----------- |
-| SB05 | Traversal | Use the construction walk and the binding scopes above. Rebuild derived labels. Each pass states which operands it transforms. |
-| SB06 | Making a binder fresh for given values | Rename each bound name that occurs free in any of those values on the construction walk. Rename it only within its scope. |
+| SB05 | Traversal | Use the construction walk and the binding scopes above. Explicit `replace` rebuilds derived labels. Each operation states which operands and labels it transforms. |
+| SB06 | Making a binder fresh for given values | Rename each bound name that occurs free in any of those values on the construction walk. Rename its declaration and its bound occurrences within that scope. During renaming, treat the contents of other labels as opaque. |
 | SB07 | Choose eligible keys | In this scope, drop any key that contains a free use of a name declared by this binder. |
 | SB08 | Choose fresh names | Find the eligible keys that actually match in this scope, respecting outermost matches and nested scopes. Ignore matches inside labels for this step. Make the binder fresh for the corresponding values in structural key order. |
 | SB09 | Rebuild the scope | Apply the eligible substitutions to the original scoped operands, including label reconstruction under SB05. Rename the original bound occurrences. If rebuilding an index declaration would capture a free index or merge two declarations in the same binder, give the bound index a fresh name throughout its scope. |
