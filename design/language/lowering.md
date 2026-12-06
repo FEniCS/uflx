@@ -38,7 +38,7 @@ To fill selected outer slots, use [partial application](forms.md#partial-applica
 | ST03 | `Gradient`, `PullBack` | Remains; the operation transforms the form's output |
 | ST04 | `Function` or a downstream terminal | Remains, for the supplying library |
 | ST06 | An expression with `argument_spaces == ()` | `apply(f, ())` returns `f`; an `Apply` node requires at least one slot |
-| L05 | `Conjugate(e)` | `conjugate(apply(e, conjugated_G))`, where `conjugated_G` conjugates every supplied member, preserving the tuple grouping of `G` |
+| L05 | `Conjugate(e)` | `conjugate(apply(e, conjugated_G))`, where `conjugated_G` first promotes each supplied member to the scalar type of its slot in `Conjugate(e)`, then conjugates it, preserving the tuple grouping of `G` |
 | L07 | `Zero` | Zero with the type of the application |
 
 L05 conjugates both the input representation and the output. For a complex
