@@ -257,6 +257,11 @@ before substituting the differentiation point. A variable exponent that happens
 to be zero or one at that point still uses D04. An undefined base remains
 undefined under mathematical admissibility.
 
+D04 evaluates $\log(b)$ on the same branch as [`Power(b, c)`](expressions.md#power).
+For real $b$ and complex $c$, the logarithm uses the converted base with
+imaginary part $+0$. For example, with $b=-1$ fixed and $c=1+0i$, the
+derivative in exponent direction $\delta c=1$ is $(-1)\log(-1+0i)=-i\pi$.
+
 The constant-exponent power rule avoids a logarithm, permitting negative real
 bases where differentiable. Results are core expressions.
 

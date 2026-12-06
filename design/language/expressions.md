@@ -326,9 +326,12 @@ is zero. As a terminal, it has no evaluation operands (see
 [Evaluation traversal](rewriting.md#evaluation-traversal)).
 
 General real expressions `a` and `b` form a complex expression through
-`a + Complex(Integer(0), Integer(1)) * b`. A real expression `r` is embedded
-in complex arithmetic by `Complex(Integer(1), Integer(0)) * r`, preserving
-its value shape, free indices, domain and argument spaces.
+`a + Complex(Integer(0), Integer(1)) * b`. The complex embedding used for
+[form arguments](forms.md#admissible-argument-values) is
+`Complex(Integer(1), Integer(0)) * r` for a real expression `r`. It preserves
+value shape, free indices, domain and argument spaces. Multiplication scales
+both components, so embedding a finite negative real argument gives imaginary
+part $-0$. [C draft N3220, Annex G.5.2 ¶2](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3220.pdf#page=555).
 
 ### `Zero`
 
@@ -402,6 +405,20 @@ raise `ValueError`. Free indices follow the [default rule](#free-indices).
 | Defined base, exponent one | The base value, with the scalar type of the power |
 | Other defined powers | The real power for real operands, or the principal complex value consistent with `Logarithm` |
 | Either operand undefined | Undefined, including an undefined base raised to zero |
+
+When the base is real and the exponent is complex, convert the base to complex
+with imaginary part $+0$ before applying the value rules above. An already
+complex base keeps the sign of its imaginary zero. For example, a real base
+$-4$ and complex exponent $\tfrac12+0i$ give $+2i$, while the complex base
+$-4-0i$ with the same exponent gives $-2i$. This follows C's real-to-complex
+conversion and the branch cut of `cpow`.
+[C draft N3220, §6.3.1.7 ¶1](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3220.pdf#page=61),
+[§7.3.3 ¶1](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3220.pdf#page=210)
+and [§7.3.8.2 ¶2](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3220.pdf#page=214).
+
+UFLx requires the exact base value for exponent one. C permits `cpow` to use
+an exponential and logarithm, which can introduce rounding error in this case.
+[C draft N3220, Annex G.6.5.1, footnote 451](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3220.pdf#page=563).
 
 The parameters of the `power` free function have the same names as the properties of the resulting `Power` node.
 
