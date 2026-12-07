@@ -549,6 +549,13 @@ applications. Admissibility checks static signatures, not discrete-space
 membership. Real values enter complex arguments by complex embedding before
 substitution, member by member.
 
+Mesh coordinates must remain free of unbound indices after slot substitution.
+If supplying an argument would introduce a free index into the coordinates of
+a mesh, `apply` and `partial` raise `ValueError` when the argument is supplied.
+For example, a form integrating over a mesh with coordinate field `x` accepts
+a single coordinate field for `x`. An indexed family of fields from the same
+space is admissible in an ordinary field slot.
+
 For `Form(e, entries)`, the first `len(e.argument_spaces)` values supply
 inherited slots. Substitute the remaining values simultaneously for `entries`,
 then apply the resulting body to the inherited values. For a conjugated entry,
