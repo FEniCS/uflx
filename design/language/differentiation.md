@@ -204,6 +204,11 @@ free index `j`.
 | CC01 | $\partial_j$ `PullBack(g, φ)`, φ a `DomainMap` with parameter domain $P$ | `component_tensor(index_sum(H[A + (l,)] * J[l, j], (l,)), A)`, with `H = pull_back(gradient(g, Q), φ)`, `J = jacobian(φ)`, and $Q$ the ambient domain of φ |
 | ST10 | $\partial_j$ `Apply(B, G)` | `Apply(∂_j B, G)`, with every supplied value unchanged |
 
+For a factorwise pull-back, CC01 uses the full product domain of $g$
+and the Jacobian of the product map. For $(p,b)\mapsto(m(p),b)$ in
+Euclidean coordinates its diagonal blocks are $Dm(p)$ and the identity on
+$B$. This includes the case where $P$ has zero coordinate dimensions.
+
 In the chain rule, `A` indexes the value axes of `g` and `l` is a distinct
 contraction index; scalar `g` uses `A == ()`. On embedded meshes the gradient
 is tangential. The coordinate gradient remains a projection until the

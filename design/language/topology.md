@@ -163,22 +163,23 @@ always named separately. A `DomainMap` is not an
 | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Extends                          | `Base` |
 | Free function                    | `domain_map(parameter_domain, parameterisation, ambient_domain)`                                                                                                                                                                           |
-| Takes                            | `parameter_domain: AbstractCoordinateDomain \| AbstractTopology`, `parameterisation: AbstractExpression`, `ambient_domain: AbstractCoordinateDomain` |
+| Takes                            | `parameter_domain: AbstractCoordinateDomain \| AbstractTopology \| tuple[SpatialDomain, ...]`, `parameterisation: AbstractExpression`, `ambient_domain: AbstractCoordinateDomain` |
 | Properties | `parameter_domain`, the domain of the map inputs; `parameterisation`, the coordinate expression; and `ambient_domain`, the coordinate domain of the outputs |
-| Requires | `parameterisation` has domain `parameter_domain` or no domain; it is real, has value shape `(n,)` with `n = ambient_domain.dimension`, and has argument spaces `()`; `parameter_domain.dimension <= n` |
+| Requires | `parameterisation` has domain `parameter_domain` or no domain; it is real, has value shape `(n,)` with `n = ambient_domain.dimension`, and has argument spaces `()` |
 | Derived                          | `free_indices`, the free indices of `parameterisation` |
 | Raises                           | `ValueError` if another requirement fails                                                                                                                                   |
 
-The topological dimension is `parameter_domain.dimension`; the geometric
-dimension is `ambient_domain.dimension`. Maps need not be injective.
+A domain map may project onto fewer coordinates. For example,
+$(x,y) \mapsto x$ can take either a two-dimensional Euclidean space or a
+product of two lines as its parameter domain. Its target coordinate
+dimension is `ambient_domain.dimension`.
 Coordinates alone do not select a cell or reference preimage in a mesh;
 mesh-field evaluation uses [cell](#cellmap) or [side maps](#sidemap).
 
 ### `PullBack`
 
 `PullBack(expression, map)` reads `expression` through `map`. The expression
-is defined on the map's target, or has no domain; the result is defined on
-the domain from which the map starts. Pull-back changes where a field is
+can live on the target, on a product containing the target, or have no domain. Pull-back changes where a field is
 read, without transforming its value axes.
 
 In the formulas below, $f$ denotes the expression, $D$ the map and $\psi$
@@ -199,7 +200,7 @@ Their API properties depend on the map's role:
 | Free function    | `pull_back(expression, map)`                                                                                          |
 | Takes            | `expression: AbstractExpression`, `map: DomainMap \| SideMap \| CellMap` |
 | Properties | `expression`, the field to read, and `map`, the coordinate, cell or side map through which it is read |
-| Requires | `expression` has the target domain listed above or no domain; any `Index` free in both `expression` and `map` has equal extent in both |
+| Requires | `expression` has the target domain listed above or no domain, or a map between individual coordinate domains targets a unique factor of its product domain; any `Index` free in both `expression` and `map` has equal extent in both |
 | Static type      | The value shape of `expression`, and the free indices of `expression` followed by those of `map`, with each `Index` taken once |
 | Raises           | `ValueError` if another requirement fails                                         |
 
@@ -209,6 +210,23 @@ For a `CellMap` or `SideMap`, the map selects cells and reference positions;
 its physical coordinates alone do not define the evaluation. The axes of the
 value shape are not transformed. An axis of an expression on $Q$ is an array in the
 coordinate frame of $Q$, so the pull-back keeps the frame of $Q$.
+
+For a map $m:P\to A$ between coordinate domains and a field $f$ on
+$A\times B$, `pull_back(f, m)` lives on $P\times B$ and takes the value
+$f(m(p),b)$ at $(p,b)$. Replace the unique occurrence of $A$ in its
+original position, including inside nested products. The other factors keep
+their coordinates and local cells. A repeated target is ambiguous, as for
+integration over one factor.
+
+For example, a quadrature point in $A$ with free row index `q` gives a
+field on $B$ by integration over the point domain. That integral requires
+the point domain to occur just once in the product.
+
+```python
+P = euclidean_space((0,))
+m = domain_map(P, points[q], A)
+samples = integral(pull_back(f, m), P)
+```
 
 Pull-backs of terminals remain for their supplying libraries to evaluate
 (see [Functions in a space](forms.md#functions-in-a-space)).

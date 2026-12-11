@@ -182,7 +182,7 @@ $G_{ij}=\partial_j u_i$, `Curl(u, P)` is the antisymmetric contraction:
 
 ### Jacobian and density
 
-These helpers accept a `DomainMap` with a coordinate parameter domain or a
+These helpers accept a `DomainMap` with a coordinate or spatial product parameter domain or a
 mesh `CellMap`. A topology `CellMap` has no parameterisation and raises
 `TypeError`. Each helper validates its input before building the composition.
 Below, `D` is the map, $P$ its $k$-dimensional parameter domain, $\psi$ its
@@ -210,7 +210,9 @@ $J^T J$ is `component_tensor(index_sum(J[l, a] * J[l, b], (l,)), (a, b))`, with
 derived indices.
 
 An inverse Jacobian requires $\operatorname{rank} J = k$ wherever evaluated.
-The density alone does not require full rank and may vanish.
+For a projection with $k>n$, the $k$-dimensional density is zero because
+$J^T J$ is singular. Pull-back along the projection evaluates the field
+directly and requires no inverse Jacobian.
 
 The canonical expressions for $J$, $\det J$ and $K$ are `jacobian(D)`,
 `determinant(jacobian(D))` and `inverse(jacobian(D))`.
@@ -379,6 +381,11 @@ values = evaluate_at_points(f, xq)
 moment = weighted_sum(values, weights, q)
 ```
 
+Here `evaluate_at_points(f, xq)` builds
+`integral(pull_back(f, xq), xq.parameter_domain)`. The pull-back replaces
+the sampled factor with the one-point domain, and the integral binds it.
+If another factor is already that point domain, a distinctly labelled
+reference point cell can serve as the source of the sampling map.
 At a coordinate $y$ in `J`, row $q$ of `values` equals $f(x_q,y)$.
 Differentiating in `J` holds $x_q$ fixed. Making `J` the target of the map
 instead samples the other factor. A map with one free row index can also

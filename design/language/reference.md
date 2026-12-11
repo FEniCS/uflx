@@ -235,10 +235,10 @@ Extend `AbstractFunctionSpace`:
 
 ### Maps between domains
 
-| Function                                                                                  | Overload | Takes                                                                                                                                                | Returns     |
-| ----------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| [`domain_map(parameter_domain, parameterisation, ambient_domain)`](topology.md#domainmap) |          | `parameter_domain: AbstractCoordinateDomain \| AbstractTopology`, `parameterisation: AbstractExpression`, `ambient_domain: AbstractCoordinateDomain` | `DomainMap` |
-| [`pull_back(expression, map)`](topology.md#pullback)                                      |          | `expression: AbstractExpression`, `map: DomainMap \| SideMap \| CellMap`                                                                             | `PullBack`  |
+| Function                                                                                  | Overload | Takes                                                                                                                                                                             | Returns     |
+| ----------------------------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| [`domain_map(parameter_domain, parameterisation, ambient_domain)`](topology.md#domainmap) |          | `parameter_domain: AbstractCoordinateDomain \| AbstractTopology \| tuple[SpatialDomain, ...]`, `parameterisation: AbstractExpression`, `ambient_domain: AbstractCoordinateDomain` | `DomainMap` |
+| [`pull_back(expression, map)`](topology.md#pullback)                                      |          | `expression: AbstractExpression`, `map: DomainMap \| SideMap \| CellMap`                                                                                                          | `PullBack`  |
 
 ### Cell selection
 

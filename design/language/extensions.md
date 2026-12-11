@@ -61,12 +61,6 @@ the spatial pass treats domain-independent operands as fixed (SH16).
 Spatial differentiation of an application follows ST10 and holds its
 supplied arguments fixed.
 
-For an operation that binds a spatial coordinate, `spatial_partial(partial)`
-can supply a component derivative on its remaining domain. Calling `partial(e)`
-requests the same component derivative of an expression on that domain.
-For example, sampling a fixed factor uses the same surviving components of
-the source gradient as integration over that factor.
-
 For a real-valued adjoint action a node may implement
 `reverse_derivative(slot, points, cotangent)`. For $y=f(e_0,\ldots,e_{k-1})$,
 `points` holds the values $p$ of all value operands at the differentiation
