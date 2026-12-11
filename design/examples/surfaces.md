@@ -12,7 +12,7 @@ function of value shape `(3,)`, and `V` a real scalar Lagrange space on `T`.
 The library supplies the topology, space and coordinate values:
 
 ```python
-M = create_mesh(x, euclidean_space(3))
+M = create_mesh(x, euclidean_space((3,)))
 
 V_M = function_space(M, V.element)
 u, v, f = function(V_M, "u"), function(V_M, "v"), function(V_M, "f")
@@ -24,7 +24,7 @@ a = form(integral(index_sum(grad_u[i] * grad_v[i], (i,)), M), (v, u))
 L = form(integral(f * v, M), (v,))
 ```
 
-`M` has dimension 2 in `euclidean_space(3)`, so `grad_u` and `grad_v` are tangential
+`M` has dimension 2 in `euclidean_space((3,))`, so `grad_u` and `grad_v` are tangential
 vectors with three components. Neither form needs an orientation.
 
 On each reference cell, with $J$ the $3\times2$ coordinate Jacobian,
@@ -55,7 +55,7 @@ $\pm1$ tell whether each cell's vertex order agrees with the outward orientation
 
 ```python
 K = ReferenceSimplex(2)
-M = create_mesh(x, euclidean_space(3))
+M = create_mesh(x, euclidean_space((3,)))
 cells = M[0]
 J = jacobian(cells)
 r, l = index("r"), index("l")
@@ -108,7 +108,7 @@ square = StaticTopology((K, K), ((0, 1, 2), (1, 3, 2)))
 i = index("i")
 s = function(W, "s")
 
-D_s = create_mesh(x + s, euclidean_space(2))
+D_s = create_mesh(x + s, euclidean_space((2,)))
 
 volume = integral(Integer(1), D_s)
 
@@ -136,7 +136,7 @@ the same value shape:
 
 ```python
 w = function(W_T, "w")
-M_w = create_mesh(x_T + w, euclidean_space(3))
+M_w = create_mesh(x_T + w, euclidean_space((3,)))
 
 area = integral(Integer(1), M_w)
 ```
@@ -145,10 +145,10 @@ The cell Jacobian is $3\times2$ and the density is $\sqrt{\det(J^T J)}$.
 
 ```{dropdown} Isogeometric analysis and shells
 For extraction-based isogeometric analysis, store the NURBS map `F` as a
-function on the topology of knot spans and use `create_mesh(F, euclidean_space(3))`. Multiple
+function on the topology of knot spans and use `create_mesh(F, euclidean_space((3,)))`. Multiple
 patches use the combined topology; lowering inserts the geometric factors.
 
-For a shell midsurface `create_mesh(phi_0, euclidean_space(3))`, the cell Jacobian is the
+For a shell midsurface `create_mesh(phi_0, euclidean_space((3,)))`, the cell Jacobian is the
 reference gradient of `phi_0`. Its Gram matrix is the first fundamental form,
 and its density is the midsurface area element.
 ```
@@ -163,7 +163,7 @@ Use ordinary directional differentiation:
 
 ```python
 x, h, v = function(X, "x"), function(X, "h"), function(X, "v")
-D = create_mesh(x, euclidean_space(2))
+D = create_mesh(x, euclidean_space((2,)))
 V_D = function_space(D, V.element)
 u = function(V_D, "u")
 grad_u = gradient(u, D)

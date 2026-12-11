@@ -32,7 +32,7 @@ Use a two-triangle square, with its diagonal as the interior facet:
 K, I = ReferenceSimplex(2), ReferenceSimplex(1)
 square = StaticTopology((K, K), ((0, 1, 2), (1, 3, 2)))
 diagonal = StaticTopology((I,), ((1, 2),))
-D = create_mesh(x, euclidean_space(2))
+D = create_mesh(x, euclidean_space((2,)))
 facet_on_plus = subentity(D[0], dimension=1, local_entity=0)
 facet_on_minus = subentity(D[1], dimension=1, local_entity=1)
 E = side_domain(diagonal, facet_on_plus)
@@ -155,7 +155,7 @@ of value shape `(2,)`, and these real spaces on `T`:
 For advection–diffusion, build the primal form, goal and adjoint:
 
 ```python
-D = create_mesh(x, euclidean_space(2))
+D = create_mesh(x, euclidean_space((2,)))
 V_D = function_space(D, V.element)
 u, v, u_h, z_h = function(V_D, "u"), function(V_D, "v"), function(V_D, "u_h"), function(V_D, "z_h")
 W_D = function_space(D, W.element)

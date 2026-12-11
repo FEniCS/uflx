@@ -51,16 +51,22 @@ Examples:
 
 ### `EuclideanSpace`
 
-`euclidean_space(dimension)` returns the coordinate domain $\mathbb{R}^n$,
-where $n$ is `dimension`. In particular, `euclidean_space(0)` is a single point.
+A Euclidean space describes real values of a fixed shape and supplies a coordinate
+domain with one axis per scalar component. For `V = euclidean_space((2, 2))`,
+`function(V, "F")` is a domain-independent matrix with shape `(2, 2)`.
+The coordinate expression `coordinate(V)` is a vector of length four.
 
-| `EuclideanSpace(dimension)` | |
-| --------------------------- | - |
-| Extends | `AbstractCoordinateDomain` |
-| Free function | `euclidean_space(dimension)` |
-| Takes | `dimension: int` |
-| Properties | `dimension`, the number of coordinate axes |
-| Raises | `ValueError` if `dimension` is negative |
+The factory defaults to shape `()`, the one-dimensional space of real scalars.
+The space of one-component vectors has shape `(1,)`. The point domain has
+shape `(0,)`, with no coordinate axes.
+
+| `EuclideanSpace(value_shape)` | |
+| ----------------------------- | - |
+| Extends | `AbstractCoordinateDomain` and `AbstractFunctionSpace` |
+| Free function | `euclidean_space(shape)` |
+| Takes | A tuple of nonnegative integer extents, stored as `value_shape` |
+| Properties | `dimension` is the product of the extents, `ambient_domain` is the space itself, `domain` is `None`, `scalar_type` is real, and `argument_spaces` is `()` |
+| Raises | `TypeError` for a non-tuple shape or a non-integer extent, including a Boolean. `ValueError` for a negative extent. |
 
 Worked examples for this chapter: [the unit simplex](../examples/library.md#the-unit-simplex).
 

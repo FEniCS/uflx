@@ -72,7 +72,7 @@ including bound names and labels. Fresh naming alone is not progress.
 ### Representation contracts
 
 Check what remains in the graph. For the mesh-integral check,
-`integral(f, D)` still needs work when `D` is a mesh. An integral over
+a full `integral(f, D)` still needs work when `D` is a mesh. An integral over
 its reference cell `K` passes that check.
 
 | Contract | Required representation |
@@ -80,7 +80,7 @@ its reference cell `K` passes that check.
 | Core expressions | Structurally valid concrete core nodes and downstream terminals |
 | Applications expanded | Every `Apply` applies a `Function`, downstream terminal, `Gradient` or `PullBack` |
 | Derivatives expanded | No `DirectionalDerivative` |
-| Mesh integrals expanded | No `Integral` over a `Mesh` |
+| Mesh integrals expanded | No full `Integral` over a `Mesh` |
 | Gradients expanded | Every `Gradient` matches [Retained gradients](differentiation.md#retained-gradients); every `Divergence` or `Curl` matches [Retained Piola patterns](differentiation.md#retained-piola-patterns) under no cell pull-back |
 | Pull-backs expanded | Every `PullBack` matches [Retained pull-backs](lowering.md#retained-pull-backs) |
 | Tensor arithmetic expanded | Every `Sum`, `Product` and `Division` has scalar value shape |
@@ -109,7 +109,7 @@ evaluates the expression. The following table gives the allowed nodes.
 | [Calculus on a domain](geometry.md#calculus-on-a-domain) | `Coordinate` | Always |
 | [Calculus on a domain](geometry.md#calculus-on-a-domain) | `Gradient` | A [retained gradient](differentiation.md#retained-gradients) |
 | [Calculus on a domain](geometry.md#calculus-on-a-domain) | `Divergence`, `Curl` | A [retained Piola pattern](differentiation.md#retained-piola-patterns), under no pull-back by a cell |
-| [Calculus on a domain](geometry.md#calculus-on-a-domain) | `Integral` | Over a domain that is not a `Mesh`, such as a reference cell or `euclidean_space(0)` |
+| [Calculus on a domain](geometry.md#calculus-on-a-domain) | `Integral` | Over a reference cell or another coordinate domain, a product domain, or a mesh factor of a product |
 | [Maps between domains](topology.md#maps-between-domains) | `PullBack` | A [retained pull-back](lowering.md#retained-pull-backs) |
 | [Fields on a mesh](geometry.md#fields-on-a-mesh) | `Conormal` | Always |
 | [Fields on a mesh](geometry.md#fields-on-a-mesh) | `PushForward` | Under no pull-back by a cell |

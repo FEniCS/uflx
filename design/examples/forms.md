@@ -11,7 +11,7 @@ the library supplies a one-triangle local topology `T`, its coordinate function 
 of value shape `(2,)`, and a real scalar continuous Lagrange space `V` on `T`:
 
 ```python
-D = create_mesh(x, euclidean_space(2))
+D = create_mesh(x, euclidean_space((2,)))
 V_D = function_space(D, V.element)
 u, v, f = function(V_D, "u"), function(V_D, "v"), function(V_D, "f")
 grad_u, grad_v = gradient(u, D), gradient(v, D)
@@ -32,7 +32,7 @@ A constant can have no domain, or belong to a space on one domain. The
 first can act wherever it is integrated; the second retains that domain's
 domain.
 
-Let `F` and `S` be two meshes in `euclidean_space(2)`. The library supplies real spaces
+Let `F` and `S` be two meshes in `euclidean_space((2,))`. The library supplies real spaces
 `Q` (scalar) and `V` (shape `(2,)`) on `F.topology`, `W` (shape `(2,)`) on `S.topology`,
 `R` of scalar constants with no domain, and `R_S` of scalar functions constant
 on `S.topology`.
@@ -105,7 +105,7 @@ space `F` on `T`, and a real scalar space of constants `C` with no domain.
 The solver sets `sigma_x` and `sigma_y` to zero outside the layer:
 
 ```python
-D = create_mesh(x, euclidean_space(2))
+D = create_mesh(x, euclidean_space((2,)))
 k0 = function(C, "k0")
 F_D = function_space(D, F.element)
 sigma_x, sigma_y = function(F_D, "sigma_x"), function(F_D, "sigma_y")
@@ -151,7 +151,7 @@ real Raviart–Thomas space `RT` of value shape `(2,)`, and a real discontinuous
 Lagrange space `DG` of degree 0, both on `T`:
 
 ```python
-D = create_mesh(x, euclidean_space(2))
+D = create_mesh(x, euclidean_space((2,)))
 RT_D = function_space(D, RT.element)
 sigma, tau = function(RT_D, "sigma"), function(RT_D, "tau")
 DG_D = function_space(D, DG.element)
@@ -215,7 +215,7 @@ real scalar space `M` for the Lamé parameters, both on `T`, and a real space
 `R` of constant matrices of value shape `(2,2)` with no domain.
 
 ```python
-D = create_mesh(x, euclidean_space(2))
+D = create_mesh(x, euclidean_space((2,)))
 one, zero, two = Integer(1), Integer(0), Integer(2)
 I = tensor((tensor((one, zero)), tensor((zero, one))))
 i, j, k, l, a = index("i"), index("j"), index("k"), index("l"), index("a")
@@ -300,7 +300,7 @@ function on `square` with vertex values `((0,0), (1,0), (0,1), (1,1))`:
 ```python
 K, I = ReferenceSimplex(2), ReferenceSimplex(1)
 square = StaticTopology((K, K), ((0, 1, 2), (1, 3, 2)))
-D = create_mesh(x, euclidean_space(2))
+D = create_mesh(x, euclidean_space((2,)))
 boundary = StaticTopology((I, I, I, I), ((0, 1), (1, 3), (3, 2), (2, 0)))
 incidences = ((0, 2, 0), (1, 2, 0), (1, 0, 0), (0, 1, 1))
 boundary_entries = tuple(

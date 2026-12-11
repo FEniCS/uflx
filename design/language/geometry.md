@@ -53,7 +53,7 @@ Using the library's `Lagrange` space, the declarations are:
 ```python
 coordinate_space = Lagrange(square_topology, 1, (2,))
 coordinates = function(coordinate_space, "coordinates")
-physical_mesh = create_mesh(coordinates, euclidean_space(2))
+physical_mesh = create_mesh(coordinates, euclidean_space((2,)))
 ```
 
 - `physical_mesh.topology` is `square_topology`, with two triangle slots. `physical_mesh[0]`
@@ -67,6 +67,11 @@ Calculus uses the Euclidean metric of the ambient coordinate domain.
 
 ### `Coordinate`
 
+Here `SpatialDomain = Argument[AbstractDomain]` includes ordered tuples of
+two or more spatial factors. For a product domain, `coordinate((A, B))`
+concatenates the ambient coordinate vectors in factor order. The topological
+and ambient dimensions each add over the factors.
+
 `Coordinate` maps each point of a domain to its coordinates in the ambient
 coordinate domain. It is a terminal.
 
@@ -74,7 +79,7 @@ coordinate domain. It is a terminal.
 | --------------- | -------------------------------------------------- |
 | Extends         | `AbstractExpression` |
 | Free function   | `coordinate(domain)`                                    |
-| Takes           | `domain: AbstractDomain` |
+| Takes           | `domain: SpatialDomain` |
 | Properties | `domain`, the domain whose point coordinates are read |
 | Static type | Value shape `(n,)`, real, with domain `domain`; `n` is the dimension of its ambient coordinate domain |
 
@@ -96,7 +101,7 @@ coordinate domain.
 | ---------------- | ------------------------------------------------------------------------------------------------- |
 | Extends          | `AbstractExpression` |
 | Free function    | `gradient(expression, domain)`                                                                                  |
-| Takes            | `expression: AbstractExpression`, `domain: AbstractDomain` |
+| Takes            | `expression: AbstractExpression`, `domain: SpatialDomain` |
 | Properties | `expression`, the field to differentiate, and `domain`, where the spatial derivative is taken |
 | Requires         | `expression` has domain `domain` or no domain                                                              |
 | Static type      | Value shape `expression.value_shape + (n,)`                                                                |
@@ -118,10 +123,10 @@ For a domain $P$ of dimension $k$ in $n$ ambient dimensions:
 
 #### Examples
 
-Start with a scalar expression on `euclidean_space(3)`:
+Start with a scalar expression on `euclidean_space((3,))`:
 
 ```python
-coordinate_domain = euclidean_space(3)
+coordinate_domain = euclidean_space((3,))
 coordinates = coordinate(coordinate_domain)
 x, y, z = coordinates[0], coordinates[1], coordinates[2]
 u = x * y * z
@@ -133,7 +138,7 @@ u = x * y * z
 | `gradient(gradient(u, coordinate_domain), coordinate_domain)`           | `(3, 3)`    | The Hessian of `u`                            |
 | `gradient(coordinates, coordinate_domain)`                        | `(3, 3)`    | The identity matrix, after evaluation         |
 
-For a scalar field `u` on a surface mesh `surface_mesh` in `euclidean_space(3)`,
+For a scalar field `u` on a surface mesh `surface_mesh` in `euclidean_space((3,))`,
 `gradient(u, surface_mesh)` has shape `(3,)`.
 `gradient(coordinate(surface_mesh), surface_mesh)` is a `(3, 3)` matrix that
 orthogonally projects ambient vectors onto the surface's tangent plane.
@@ -149,7 +154,7 @@ ambient coordinate domain.
 | ------------------ | ------------------------------------------------------------------- |
 | Extends            | `AbstractExpression` |
 | Free function      | `divergence(expression, domain)`                                                  |
-| Takes              | `expression: AbstractExpression`, `domain: AbstractDomain` |
+| Takes              | `expression: AbstractExpression`, `domain: SpatialDomain` |
 | Properties | `expression`, the field to differentiate, and `domain`, where the spatial derivative is taken |
 | Requires           | `expression` has domain `domain` or no domain, and `expression` of rank at least 1 with last extent `n` |
 | Static type        | Value shape `expression.value_shape[:-1]`                                    |
@@ -159,7 +164,7 @@ ambient coordinate domain.
 | ------------- | ------------------------------------------------------------------- |
 | Extends       | `AbstractExpression` |
 | Free function | `curl(expression, domain)`                                                        |
-| Takes         | `expression: AbstractExpression`, `domain: AbstractDomain` |
+| Takes         | `expression: AbstractExpression`, `domain: SpatialDomain` |
 | Properties | `expression`, the field to differentiate, and `domain`, where the spatial derivative is taken |
 | Requires      | `expression` has domain `domain` or no domain, `n` is 2 or 3, and `expression` of value shape `(n,)` |
 | Static type   | Value shape `(3,)` for `n == 3` and `()` for `n == 2`                 |
@@ -213,22 +218,18 @@ The canonical expressions for $J$, $\det J$ and $K$ are `jacobian(D)`,
 ### `Integral`
 
 `Integral(expression, integration_domain)` integrates componentwise over a
-coordinate domain or mesh. The result has no spatial domain but may depend
-on the integrand and the domain's geometry.
+coordinate domain, mesh or product of domains. Integration over one factor
+of a product gives a field on the remaining factors.
 
 | `Integral(expression, integration_domain)` |                                                                                             |
 | ---------------- | ------------------------------------------------------------------------------------------- |
 | Extends          | `AbstractExpression` |
 | Free function    | `integral(expression, integration_domain)`                                                                            |
-| Takes            | `expression: AbstractExpression`, `integration_domain: AbstractDomain` |
+| Takes            | `expression: AbstractExpression`, `integration_domain: SpatialDomain` |
 | Properties | `expression`, the integrand, and `integration_domain`, the region over which it is integrated |
-| Requires | `expression` has domain `integration_domain` or no domain; a mesh also accepts an expression on `integration_domain.ambient_domain` |
-| Static type      | The value shape and free indices of `expression`, with no domain |
+| Requires | `expression` has no domain, has domain `integration_domain`, or has a product domain in which `integration_domain` occurs exactly once as a factor. A mesh also accepts an expression on its ambient domain |
+| Static type      | The value shape and free indices of `expression`, with the complementary domain for partial integration and no domain for full integration |
 | Raises           | `ValueError` for `expression` if a requirement fails                         |
-
-```{note}
-`Integral` does not support partial integration that leaves a field on another spatial domain.
-```
 
 #### Integration over coordinate domains
 
@@ -238,6 +239,28 @@ point of $R^0$. Domain-free expressions have the
 [constant-field interpretation](expressions.md#domain-free-expressions).
 For `reference_triangle = UnitSimplex(2)` and `coordinates = coordinate(reference_triangle)`, `integral(coordinates[0], reference_triangle)` has
 value $1/6$ and `integral(Integer(1), reference_triangle)` has value $1/2$.
+
+#### Integration over a product domain
+
+`integral(f, (A, B))` uses the product measure. For products of meshes,
+sum over ordered pairs of local cells. Each pair uses independent reference
+coordinates and the product of the two cell densities. Reusing the same
+mesh in both positions includes every ordered pair of its cells.
+
+For a field `f` on distinct factors `(A, B)`, `g = integral(f, B)` is
+the field on `A` obtained by holding its point fixed and integrating over
+`B`. Under the usual integrability assumption, `integral(g, A)` and
+`integral(f, (A, B))` agree. Each integral can receive its own quadrature
+rule after the form has been written.
+
+A factor may itself be a grouped product. Removing its unique occurrence
+preserves the order and grouping of the other factors and unwraps a group
+with one member. For a field on `(A, A)`, integrating over `A` raises
+`ValueError` because both occurrences match. Integrating over `(A, A)`
+still binds both coordinates.
+
+A spatial derivative of a partial integral differentiates the integrand
+in the remaining coordinates with the integrated factor held fixed.
 
 #### Integration over a mesh
 
@@ -296,7 +319,7 @@ trace = pull_back(u, edge)  # Value (1 - t) * t on reference_interval.
 ```
 
 The map's target must match the field's domain: this `edge` reads fields on
-`reference_triangle`. A map into `euclidean_space(2)` would instead read fields on that space.
+`reference_triangle`. A map into `euclidean_space((2,))` would instead read fields on that space.
 
 ### Integration through a map
 
@@ -330,10 +353,10 @@ Integration preserves free indices in the field and the map. An explicit
 
 Let `u` be a field on `reference_cell` and `reference_position` a supplied
 vector of reference coordinates. Point evaluation maps the single point of
-`euclidean_space(0)` to that position:
+`euclidean_space((0,))` to that position:
 
 ```python
-point_domain = euclidean_space(0)
+point_domain = euclidean_space((0,))
 point_map = domain_map(point_domain, reference_position, reference_cell)
 value = integral(pull_back(u, point_map), point_domain)
 ```
@@ -358,7 +381,7 @@ The free index `i` in `points[i]` makes `domain_map` describe a family of
 point maps, one for each quadrature point:
 
 ```python
-point_domain = euclidean_space(0)
+point_domain = euclidean_space((0,))
 i = index("i")
 point_maps = domain_map(point_domain, points[i], reference_cell)
 values = integral(pull_back(reference_integrand, point_maps), point_domain)

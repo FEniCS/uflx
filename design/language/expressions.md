@@ -137,14 +137,18 @@ as [`Power`](#power) does for exponent one.
 An expression's `domain` identifies where it is defined:
 
 ```python
-domain: AbstractTopology | AbstractDomain | None
+FieldDomain = Argument[AbstractTopology | AbstractDomain]
+domain: FieldDomain | None
 ```
 
 An [`AbstractTopology`](topology.md#abstracttopology) supplies labelled reference-cell
 slots; its cell types must be reference cells when used as a field domain.
 An [`AbstractDomain`](topology.md#abstractdomain) supplies the ambient-coordinate
 contract. `None` means the result has no spatial argument, as for a literal or
-an integral.
+a full integral. An ordered tuple of two or more domains represents their
+Cartesian product. Nesting preserves grouping, and a repeated factor has a
+separate coordinate at each position. The tuple carries the factor geometry
+and identities directly.
 
 Unless the [static type table](reference.md#appendix-static-type-table) states otherwise,
 a node inherits the domain of its expression operands with a domain. All such
@@ -152,7 +156,8 @@ operands must have the same domain, or construction raises `ValueError`. A node
 with no such operand has domain `None`.
 
 The property always describes the resulting expression. An `Integral` stores
-its region as `integration_domain` but has domain `None`; a `PullBack` stores
+its region as `integration_domain`. Its domain consists of the remaining
+product factors, or is `None` after full integration. A `PullBack` stores
 its `map` and has the domain from which that map starts: `parameter_domain`
 for a `DomainMap`, `reference_cell` for a `CellMap`, or `source`
 for a `SideMap`. A `PushForward` stores its
@@ -573,7 +578,7 @@ IEEE 754 requires correct rounding for real square root. The expression
 
 A matrix is a `Tensor` of `Tensor`s.
 
-Value shapes may contain extent 0, as in `coordinate(euclidean_space(0))`. An empty
+Value shapes may contain extent 0, as in `coordinate(euclidean_space((0,)))`. An empty
 `Tensor` cannot provide the entry shape `s`. Use `Zero` for a typed zero or
 [`broadcast_to`](#broadcastto) with an operand supplying the member type.
 

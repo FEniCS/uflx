@@ -91,7 +91,7 @@ Extend `AbstractExpression`:
 
 ### Domains
 
-Extend `AbstractCoordinateDomain`:
+Extend `AbstractCoordinateDomain`, `AbstractFunctionSpace`:
 
 [`EuclideanSpace`](topology.md#euclideanspace).
 
@@ -144,6 +144,12 @@ Extend `AbstractExpression`:
 Extend `AbstractExpression`:
 
 [`DirectionalDerivative`](geometry.md#directionalderivative).
+
+### `AbstractFunctionSpace`
+
+Extend `AbstractFunctionSpace`:
+
+[`TensorProductSpace`](forms.md#tensorproductspace), [`SymmetricSpace`](forms.md#symmetricspace).
 
 ### `MappedSpace`
 
@@ -223,9 +229,9 @@ Extend `AbstractFunctionSpace`:
 
 ### Domains
 
-| Function                                                   | Overload | Takes            | Returns          |
-| ---------------------------------------------------------- | -------- | ---------------- | ---------------- |
-| [`euclidean_space(dimension)`](topology.md#euclideanspace) |          | `dimension: int` | `EuclideanSpace` |
+| Function                                               | Overload | Takes                                                           | Returns          |
+| ------------------------------------------------------ | -------- | --------------------------------------------------------------- | ---------------- |
+| [`euclidean_space(shape)`](topology.md#euclideanspace) |          | A tuple of nonnegative integer extents, stored as `value_shape` | `EuclideanSpace` |
 
 ### Maps between domains
 
@@ -254,15 +260,15 @@ Extend `AbstractFunctionSpace`:
 
 ### Calculus on a domain
 
-| Function                                                            | Overload | Takes                                                                  | Returns                                                                                                                            |
-| ------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| [`coordinate(domain)`](geometry.md#coordinate)                      |          | `domain: AbstractDomain`                                               | `Coordinate`                                                                                                                       |
-| [`gradient(expression, domain)`](geometry.md#gradient)              |          | `expression: AbstractExpression`, `domain: AbstractDomain`             | `Gradient`                                                                                                                         |
-| [`divergence(expression, domain)`](geometry.md#divergence-and-curl) |          | `expression: AbstractExpression`, `domain: AbstractDomain`             | `Divergence`                                                                                                                       |
-| [`curl(expression, domain)`](geometry.md#divergence-and-curl)       |          | `expression: AbstractExpression`, `domain: AbstractDomain`             | `Curl`                                                                                                                             |
-| [`jacobian(map)`](geometry.md#jacobian-and-density)                 |          | `map: DomainMap \| CellMap`                                            | `gradient(map.parameterisation, P)`, where `P` is `map.parameter_domain` for a `DomainMap` or `map.reference_cell` for a `CellMap` |
-| [`density(map)`](geometry.md#jacobian-and-density)                  |          | `map: DomainMap \| CellMap`                                            | `square_root(determinant(transpose(J) @ J))`, with `J = jacobian(map)`                                                             |
-| [`integral(expression, integration_domain)`](geometry.md#integral)  |          | `expression: AbstractExpression`, `integration_domain: AbstractDomain` | `Integral`                                                                                                                         |
+| Function                                                            | Overload | Takes                                                                 | Returns                                                                                                                            |
+| ------------------------------------------------------------------- | -------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| [`coordinate(domain)`](geometry.md#coordinate)                      |          | `domain: SpatialDomain`                                               | `Coordinate`                                                                                                                       |
+| [`gradient(expression, domain)`](geometry.md#gradient)              |          | `expression: AbstractExpression`, `domain: SpatialDomain`             | `Gradient`                                                                                                                         |
+| [`divergence(expression, domain)`](geometry.md#divergence-and-curl) |          | `expression: AbstractExpression`, `domain: SpatialDomain`             | `Divergence`                                                                                                                       |
+| [`curl(expression, domain)`](geometry.md#divergence-and-curl)       |          | `expression: AbstractExpression`, `domain: SpatialDomain`             | `Curl`                                                                                                                             |
+| [`jacobian(map)`](geometry.md#jacobian-and-density)                 |          | `map: DomainMap \| CellMap`                                           | `gradient(map.parameterisation, P)`, where `P` is `map.parameter_domain` for a `DomainMap` or `map.reference_cell` for a `CellMap` |
+| [`density(map)`](geometry.md#jacobian-and-density)                  |          | `map: DomainMap \| CellMap`                                           | `square_root(determinant(transpose(J) @ J))`, with `J = jacobian(map)`                                                             |
+| [`integral(expression, integration_domain)`](geometry.md#integral)  |          | `expression: AbstractExpression`, `integration_domain: SpatialDomain` | `Integral`                                                                                                                         |
 
 ### Fields on a mesh
 
@@ -279,6 +285,13 @@ Extend `AbstractFunctionSpace`:
 | ----------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
 | [`directional_derivative(expression, variable, direction)`](geometry.md#directionalderivative)        |          | `expression: AbstractExpression`, `variable: Argument[Function]`, `direction: Argument[AbstractExpression]`        | `DirectionalDerivative(expression, variable, variable, direction)` |
 | [`directional_derivative(expression, variable, point, direction)`](geometry.md#directionalderivative) |          | `expression: AbstractExpression`, `variable: Argument[Function]`, `point, direction: Argument[AbstractExpression]` | `DirectionalDerivative(expression, variable, point, direction)`    |
+
+### `AbstractFunctionSpace`
+
+| Function                                                              | Overload | Takes                                     | Returns                                                             |
+| --------------------------------------------------------------------- | -------- | ----------------------------------------- | ------------------------------------------------------------------- |
+| [`tensor_product(left, right, *others)`](forms.md#tensorproductspace) |          | Two or more function spaces               | Their tensor product, with a library representation where available |
+| [`symmetric(space)`](forms.md#symmetricspace)                         |          | `space: EuclideanSpace \| SymmetricSpace` | `space` for a `SymmetricSpace`, otherwise `SymmetricSpace(space)`   |
 
 ### `Function`
 
@@ -362,7 +375,7 @@ from the default rules of [Domain](expressions.md#domain) and [Scalar type](expr
 | `Coordinate`             | The domain $P$                     | Real                              |
 | `Gradient`, `Divergence`, `Curl` | The domain $P$               | The scalar type of the expression |
 | `DirectionalDerivative`  | The domain of $f$                 | The scalar type of $f$            |
-| `Integral`               | None                               | The scalar type of the integrand  |
+| `Integral`               | Complementary domain for partial integration, otherwise none | The scalar type of the integrand  |
 | `PullBack`               | The parameter domain of the map | The scalar type of the expression |
 | `Conormal`                 | $E$                                | Real                              |
 | `Function`               | The domain of the space, or none   | The scalar type of the space      |
@@ -378,10 +391,10 @@ Counts of the core, from the sections.
 <!-- generated: summary, run design/appendices.py to update -->
 | Quantity                        | Count |
 | ------------------------------- | ----- |
-| Classes                         | 55    |
+| Classes                         | 57    |
 | Abstract classes                | 8     |
-| Concrete classes                | 47    |
+| Concrete classes                | 49    |
 | Expression node classes         | 37    |
-| Free functions                  | 52    |
+| Free functions                  | 54    |
 | Free functions with an overload | 9     |
 <!-- end generated: summary -->

@@ -77,7 +77,7 @@ integrals, one on each reference cell.
 
 The cell map tells us where to read a mesh field and how to scale its
 integral. An ambient field is read at the physical coordinates given by the
-cell's parameterisation. For `integral(f, D)` on a mesh `D`, the loop is
+cell's parameterisation. For a full integral `integral(f, D)` on a mesh `D`, the loop is
 
 ```python
 from functools import reduce
@@ -95,13 +95,15 @@ result = reduce(add, pieces)
 
 | Rule | Integral | Rewrite |
 | ---- | -------- | ------- |
-| I01 | `Integral(f, D)` over a mesh | Add the reference-cell contributions in slot order. A single slot gives its contribution directly. |
+| I01 | A full `Integral(f, D)` over a mesh | Add the reference-cell contributions in slot order. A single slot gives its contribution directly. |
 
 The loop visits the statically known slots `D[j]` with reference cells
 `D.topology.cell_types[j]`. Mesh fields and domain-free integrands both
 use the cell map itself. Each integral preserves the value shape and free
 indices of `f`. The finite element package iterates over mesh entities
-and assembles the contributions.
+and assembles the contributions. A partial integral over a mesh factor
+retains its product integrand. Its consumer visits the cells of that
+factor and applies their densities while fixing the complementary point.
 
 ## Expanding pull-backs
 
@@ -236,7 +238,7 @@ A library may still need to evaluate `pull_back(u, D[0])` for a terminal
 field `u`. The representation contract allows the following pull-backs.
 
 - By a `SideMap` of an expression other than an `Apply` or `Form`.
-- Of a terminal.
+- Of a terminal or a partial integral on the target domain.
 - Of a `PullBack` by a `SideMap` or a cell.
 - Of a `Gradient`, a `PushForward` or a node of a Piola identity, by a map
   that is not a cell.

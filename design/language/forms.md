@@ -14,7 +14,7 @@ the same type, such as scalar finite-element spaces of different degrees.
 
 | Property | Meaning |
 | -------- | ------- |
-| `domain` | Where the space's fields are defined: an `AbstractTopology`, an `AbstractDomain`, or `None` for values with no spatial argument. |
+| `domain` | Where the space's fields are defined: a topology, a spatial domain, an ordered tuple of such factors, or `None` for values with no spatial argument. |
 | `value_shape` | Array shape of a function's output, with `()` for a scalar. |
 | `scalar_type` | Real or complex arithmetic for the function's expression representation; also specifies the scalars over which the space is linear. |
 | `argument_spaces` | `()` for fields and constants, which take no function inputs. Spaces of maps specify input spaces; see [`DualSpace`](#dualspace). |
@@ -43,7 +43,39 @@ The concrete subclass owns the polynomials, degrees of freedom and basis of
 the space, and stores the arguments identifying the space, such as the finite
 element. Space identity is structural.
 
+### `TensorProductSpace`
+
+For spaces `V` on `A` and `W` on `B`, `tensor_product(V, W)` spans products
+of a field from each factor. Its domain is the tuple `(A, B)`. At a point
+`(x, y)`, a product basis function has value $\phi_i(x)\otimes\psi_j(y)$.
+Each spatial factor has an independent coordinate, even when a space is repeated.
+For example, three interval P1 factors give eight scalar basis functions on
+the cube. A call with three factors has domain `(A, B, C)`. Explicitly nesting
+the first two factors gives the grouped domain `((A, B), C)`.
+
+| `TensorProductSpace(factors)` | |
+| ------------------------------- | - |
+| Extends | `AbstractFunctionSpace` |
+| Takes | An ordered tuple of at least two function spaces |
+| Properties | Concatenate the factors' value shapes and argument slots in order. The scalar type is complex if any factor is complex. |
+| Domain | Collect the spatial factor domains in order. With two or more, return their tuple. With one, return that domain. With zero, return `None`. |
+
+| Free function | Overload | Takes | Returns |
+| ------------- | -------- | ----- | ------- |
+| `tensor_product(left, right, *others)` | | Two or more function spaces | Their tensor product, with a library representation where available |
+
+Two scalar P1 spaces on intervals give four scalar basis functions on the
+square. A coefficient in this space has one coefficient per pair of basis
+indices. By comparison, the mixed slot `(V, W)` takes a pair of fields
+`(u, p)`, each evaluated on its own domain. A domain-independent factor,
+such as a vector space of constants, adds value components without adding a
+spatial coordinate.
+
 ### Spaces of constants
+
+The core [Euclidean space](topology.md#euclideanspace) provides real scalars,
+vectors and tensors. For example, `function(euclidean_space(), "k")` declares
+a real scalar parameter.
 
 A space of domain-independent constants has `domain is None` and
 `argument_spaces == ()`. Each function represents a single array with the space's value
@@ -53,6 +85,39 @@ A constant unknown, such as a Lagrange multiplier, needs a space because form
 arguments come from spaces. Constant data needs none: a literal or kernel-input
 array with no domain is already a constant.
 
+### `SymmetricSpace`
+
+For a real matrix space `M = euclidean_space((n, n))`, `symmetric(M)` declares
+the subspace of matrices equal to their transpose. Its members have value shape
+`(n, n)` and the space has dimension `n * (n + 1) // 2`.
+
+| `SymmetricSpace(space)` | |
+| ----------------------- | - |
+| Extends | `AbstractFunctionSpace` |
+| Takes | `space: EuclideanSpace` with square matrix value shape |
+| Properties | `value_shape`, `scalar_type`, `domain` and `argument_spaces` agree with `space` |
+| Raises | `TypeError` for another kind of space, or `ValueError` for a shape other than a square matrix |
+
+| Free function | Overload | Takes | Returns |
+| ------------- | -------- | ----- | ------- |
+| `symmetric(space)` | | `space: EuclideanSpace \| SymmetricSpace` | `space` for a `SymmetricSpace`, otherwise `SymmetricSpace(space)` |
+
+For example, the following expression differentiates the determinant with
+respect to a symmetric matrix parameter in a symmetric direction.
+
+```python
+M = symmetric(euclidean_space((2, 2)))
+S = function(M, "S")
+H = function(M, "H")
+d = directional_derivative(determinant(S), S, H)
+```
+
+As with other function spaces, the caller supplies values in the declared
+space. A domain-independent matrix expression such as
+`(G + transpose(G)) / num(2)` can supply a symmetric direction. The usual
+derivative rules apply. A library may store symmetric fields using only their
+independent components.
+
 ### Mixed problems
 
 A mixed problem needs no mixed space: a [form](#form) argument may be a
@@ -61,7 +126,7 @@ A mixed problem needs no mixed space: a [form](#form) argument may be a
 ### Examples
 
 The examples use a topology `T` of `ReferenceSimplex(2)` cells and the mesh
-`D = create_mesh(x, euclidean_space(2))`, so $k = n = 2$.
+`D = create_mesh(x, euclidean_space((2,)))`, so $k = n = 2$.
 
 - The Lagrange space of polynomial degree 1 on `T` has the value shape `()`.
 - The Nédélec and the Raviart–Thomas spaces on `T` both have the value shape
