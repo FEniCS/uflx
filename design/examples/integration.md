@@ -320,7 +320,7 @@ runtime vector with one component per parent reference dimension.
 
 ```python
 points = tuple(
-    (D[parent], domain_map(F, xi, D[parent].reference_cell))
+    (D[parent], domain_map(F, xi, D[parent].source))
     for F, (parent, xi) in zip(S.cell_types, point_positions, strict=True)
 )
 P = side_domain(S, *points)

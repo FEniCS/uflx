@@ -190,7 +190,7 @@ parameterisation and $n$ its target coordinate dimension.
 
 | Free function | Overload | Takes | Returns |
 | ------------- | -------- | ----- | ------- |
-| `jacobian(map)` | | `map: DomainMap \| CellMap` | `gradient(map.parameterisation, P)`, where `P` is `map.parameter_domain` for a `DomainMap` or `map.reference_cell` for a `CellMap` |
+| `jacobian(map)` | | `map: DomainMap \| CellMap` | `gradient(map.parameterisation, map.source)` |
 | `density(map)` | | `map: DomainMap \| CellMap` | `square_root(determinant(transpose(J) @ J))`, with `J = jacobian(map)` |
 
 The Jacobian matrix $J$ has value shape `(n, k)`, and $K$ =
@@ -281,7 +281,7 @@ with one slot and a scalar field, the expansion is one reference-cell integral:
 ```python
 cell = physical_mesh[0]
 reference_field = pull_back(u, cell)
-integral(reference_field * density(cell), cell.reference_cell)
+integral(reference_field * density(cell), cell.source)
 ```
 
 For multiple slots, add their contributions in slot order. The
@@ -325,11 +325,11 @@ The map's target must match the field's domain: this `edge` reads fields on
 
 ### Integration through a map
 
-To integrate a scalar field `u` through `coordinate_map = domain_map(parameter_domain, parameterisation, target_domain)`, pull it
-back to the coordinate domain `parameter_domain` and multiply by the map's density:
+To integrate a scalar field `u` through `coordinate_map = domain_map(source, parameterisation, target)`, pull it
+back to the coordinate domain `source` and multiply by the map's density:
 
 ```python
-integral(pull_back(u, coordinate_map) * density(coordinate_map), parameter_domain)
+integral(pull_back(u, coordinate_map) * density(coordinate_map), source)
 ```
 
 Writing $f$, $\psi$, $P$ and $\rho$ for the field, parameterisation,
@@ -382,7 +382,7 @@ moment = weighted_sum(values, weights, q)
 ```
 
 Here `evaluate_at_points(f, xq)` builds
-`integral(pull_back(f, xq), xq.parameter_domain)`. The pull-back replaces
+`integral(pull_back(f, xq), xq.source)`. The pull-back replaces
 the sampled factor with the one-point domain, and the integral binds it.
 If another factor is already that point domain, a distinctly labelled
 reference point cell can serve as the source of the sampling map.
@@ -594,7 +594,7 @@ on the topology to read `topology_field`.
 ```python
 reference_interval = ReferenceSimplex(1)
 diagonal = StaticTopology((reference_interval,), ((1, 2),))
-K = square_topology[0].reference_cell
+K = square_topology[0].source
 plus_inclusion = subentity_inclusion(K, dimension=1, local_entity=0)
 minus_inclusion = subentity_inclusion(K, dimension=1, local_entity=1)
 plus = side_map(diagonal, (square_topology[0], plus_inclusion))
@@ -640,9 +640,9 @@ perpendicular to a surface in $R^3$ is supplied this way (see
 | Static type | Vector of the parent's ambient dimension, on `side_map.source`; no free indices or argument spaces |
 | Raises | `ValueError` for an invalid count, shape, domain, scalar type or free indices |
 
-For entry `(cell, A_i)`, let `K_j = cell.reference_cell`.
+For entry `(cell, A_i)`, let `K_j = cell.source`.
 Conormal $\hat m_i$ has shape `(K_j.dimension,)` and
-domain `A_i.parameter_domain` or `None`. The library supplies a nonzero vector
+domain `A_i.source` or `None`. The library supplies a nonzero vector
 orthogonal to the reference inclusion with its chosen orientation. Neither
 orthogonality nor nondegeneracy is established by shape validation.
 

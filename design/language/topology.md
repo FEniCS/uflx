@@ -151,30 +151,30 @@ the starting domain.
 
 ### `DomainMap`
 
-`DomainMap(parameter_domain, parameterisation, ambient_domain)` describes a
+`DomainMap(source, parameterisation, target)` describes a
 geometric map by giving the target coordinates at each parameter point.
-`parameter_domain` is where the map starts; `parameterisation` computes the
-coordinates; `ambient_domain` is the coordinate domain containing its image.
+`source` is where the map starts; `parameterisation` computes the
+coordinates; `target` is the coordinate domain containing its image.
 
 Writing $P$, $\psi$ and $Q$ for these arguments, the map is $\psi: P \to Q$
 and its geometric image is $\psi(P)$. We write $D$ for the map; its image is
 always named separately. A `DomainMap` is not an
 `AbstractDomain` and is not the domain of an expression.
 
-| `DomainMap(parameter_domain, parameterisation, ambient_domain)` |                                                                                                                                                                                                             |
+| `DomainMap(source, parameterisation, target)` |                                                                                                                                                                                                             |
 | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Extends                          | `Base` |
-| Free function                    | `domain_map(parameter_domain, parameterisation, ambient_domain)`                                                                                                                                                                           |
-| Takes                            | `parameter_domain: AbstractCoordinateDomain \| AbstractTopology \| tuple[SpatialDomain, ...]`, `parameterisation: AbstractExpression`, `ambient_domain: AbstractCoordinateDomain` |
-| Properties | `parameter_domain`, the domain of the map inputs; `parameterisation`, the coordinate expression; and `ambient_domain`, the coordinate domain of the outputs |
-| Requires | `parameterisation` has domain `parameter_domain` or no domain; it is real, has value shape `(n,)` with `n = ambient_domain.dimension`, and has argument spaces `()` |
+| Free function                    | `domain_map(source, parameterisation, target)`                                                                                                                                                                           |
+| Takes                            | `source: AbstractCoordinateDomain \| AbstractTopology \| tuple[SpatialDomain, ...]`, `parameterisation: AbstractExpression`, `target: AbstractCoordinateDomain` |
+| Properties | `source`, the domain of the map inputs; `parameterisation`, the coordinate expression; and `target`, the coordinate domain of the outputs |
+| Requires | `parameterisation` has domain `source` or no domain; it is real, has value shape `(n,)` with `n = target.dimension`, and has argument spaces `()` |
 | Derived                          | `free_indices`, the free indices of `parameterisation` |
 | Raises                           | `ValueError` if another requirement fails                                                                                                                                   |
 
 A domain map may project onto fewer coordinates. For example,
 $(x,y) \mapsto x$ can take either a two-dimensional Euclidean space or a
 product of two lines as its parameter domain. Its target coordinate
-dimension is `ambient_domain.dimension`.
+dimension is `target.dimension`.
 Coordinates alone do not select a cell or reference preimage in a mesh;
 mesh-field evaluation uses [cell](#cellmap) or [side maps](#sidemap).
 
@@ -187,14 +187,7 @@ read, without transforming its value axes.
 In the formulas below, $f$ denotes the expression, $D$ the map and $\psi$
 its coordinate parameterisation when it is a `DomainMap`.
 
-Here $P$ and $Q$ denote the domains from which and into which the map goes.
-Their API properties depend on the map's role:
-
-| Map class | Starting domain $P$ | Target $Q$ |
-| --------- | ------------------- | ---------- |
-| `DomainMap` | `parameter_domain` | `ambient_domain` |
-| [`CellMap`](#cellmap) | `reference_cell` | `parent` |
-| [`SideMap`](#sidemap) | `source` | `parent` |
+For all three map types, $P$ is `map.source` and $Q$ is `map.target`.
 
 | `PullBack(expression, map)` |                                                                                                            |
 | ---------------- | ---------------------------------------------------------------------------------------------------------- |
@@ -202,7 +195,7 @@ Their API properties depend on the map's role:
 | Free function    | `pull_back(expression, map)`                                                                                          |
 | Takes            | `expression: AbstractExpression`, `map: DomainMap \| SideMap \| CellMap` |
 | Properties | `expression`, the field to read, and `map`, the coordinate, cell or side map through which it is read |
-| Requires | `expression` has the target domain listed above or no domain, or a map between individual coordinate domains targets a unique factor of its product domain; any `Index` free in both `expression` and `map` has equal extent in both |
+| Requires | `expression` has domain `map.target` or no domain, or a map between individual coordinate domains targets a unique factor of its product domain; any `Index` free in both `expression` and `map` has equal extent in both |
 | Static type      | The value shape of `expression`, and the free indices of `expression` followed by those of `map`, with each `Index` taken once |
 | Raises           | `ValueError` if another requirement fails                                         |
 
@@ -237,26 +230,26 @@ Pull-backs of terminals remain for their supplying libraries to evaluate
 
 ### `CellMap`
 
-`CellMap(parent, cell_slot)` selects one local cell of `parent`, which is a
+`CellMap(target, cell_slot)` selects one local cell of `target`, which is a
 topology or a mesh carrying physical geometry. The map goes from that cell's reference
-cell into the labelled local cell of `parent`. Pulling a field back through
+cell into the labelled local cell of `target`. Pulling a field back through
 it gives the field's reference-cell representation on the selected slot.
 For example, `pull_back(u, D[1])` reads `u` on the second cell slot of `D`,
 even if its reference-cell type is the same as that of the first slot.
 
-| `CellMap(parent, cell_slot)` | |
+| `CellMap(target, cell_slot)` | |
 | --------------------------- | - |
 | Extends | `Base` |
-| Takes | `parent: AbstractTopology \| Mesh`, `cell_slot: int` |
-| Properties | `parent`, the topology or mesh carrying the field, and `cell_slot`, the local cell to read |
+| Takes | `target: AbstractTopology \| Mesh`, `cell_slot: int` |
+| Properties | `target`, the topology or mesh carrying the field, and `cell_slot`, the local cell to read |
 | Requires | `cell_slot` is a valid slot of `topology`, and `topology.cell_types[cell_slot]` is a reference cell |
-| Derived | `topology`, `reference_cell`, `free_indices`, and, for a mesh, `parameterisation`, as described below |
+| Derived | `topology`, `source`, `free_indices`, and, for a mesh, `parameterisation`, as described below |
 | Raises | `ValueError` if a requirement fails |
 
 | Derived property | Meaning |
 | ---------------- | ------- |
-| `topology` | `parent` itself when it is a topology; otherwise `parent.topology`. |
-| `reference_cell` | `topology.cell_types[cell_slot]`, the domain of the field after pull-back. |
+| `topology` | `target` itself when it is a topology; otherwise `target.topology`. |
+| `source` | `topology.cell_types[cell_slot]`, the domain of the field after pull-back. |
 | `free_indices` | Always `()`; selecting a cell introduces no array index. |
 | `parameterisation` | For a mesh, its coordinate expression pulled back to the selected reference cell. |
 
@@ -265,19 +258,19 @@ parameterisation and reconstruction rules.
 
 | Free function | Overload | Takes | Returns |
 | ------------- | -------- | ----- | ------- |
-| `cell_map(parent, cell_slot)` | | `parent: AbstractTopology \| Mesh`, `cell_slot: int` | `CellMap(parent, cell_slot)` |
+| `cell_map(target, cell_slot)` | | `target: AbstractTopology \| Mesh`, `cell_slot: int` | `CellMap(target, cell_slot)` |
 
 Indexing a topology or mesh is shorthand for cell selection:
-`parent[i]` constructs exactly `cell_map(parent, i)`. It retains the parent
+`target[i]` constructs exactly `cell_map(target, i)`. It retains the target
 and slot identity; `T.cell_types[i]` returns only the cell type. Indexing
 accepts the same nonnegative integer slots as `cell_map`, without slicing.
 
-Topologies and meshes define `__iter__` to yield `cell_map(parent, i)` for
+Topologies and meshes define `__iter__` to yield `cell_map(target, i)` for
 `i` from zero to the number of cell slots minus one, in order. Each yielded
 map is constructed with the same validation as explicit cell selection;
 a slot without a reference cell raises `ValueError`. Iteration ends after the
-last slot. Thus `for cell in parent` visits the cell maps, and
-`enumerate(parent)` pairs each map with its Python integer slot number.
+last slot. Thus `for cell in target` visits the cell maps, and
+`enumerate(target)` pairs each map with its Python integer slot number.
 These slot numbers are not symbolic `Index` objects.
 
 The examples below build one configuration step by step. They use the library's
@@ -334,7 +327,7 @@ a runtime edge number on a triangle always selects a reference interval.
 
 Given a topology or mesh cell handle, the cell library also supplies
 `subentity(cell, *, dimension, local_entity, permutation=0)`. It returns
-the pair `(cell, A)`, where `A` is the inclusion for `cell.reference_cell`
+the pair `(cell, A)`, where `A` is the inclusion for `cell.source`
 with the same dimension, local entity number and permutation. Pass this
 pair directly to [`side_map`](#sidemap) or, for a physical parent,
 [`side_domain`](geometry.md#side-domains).
@@ -359,12 +352,12 @@ those maps gives its two traces.
 | Extends | `Base` |
 | Takes | `source: AbstractTopology \| Mesh`, `entries: tuple[tuple[CellMap, DomainMap], ...]` |
 | Properties | `source`, `entries` |
-| Derived | `parent`, the common parent of the cell maps, and `free_indices`, always `()` |
+| Derived | `target`, the common target of the cell maps, and `free_indices`, always `()` |
 | Requires | One entry per source slot, in slot order. All cell maps have the same parent. Each inclusion has no free indices and has the endpoints given below. |
 | Raises | `TypeError` for a selector other than a `CellMap`. `ValueError` for an invalid entry count, parent, or inclusion. |
 
 For source reference cell $F_i$, entry `(cell, A)` requires
-`A.parameter_domain == F_i` and `A.ambient_domain == cell.reference_cell`.
+`A.source == F_i` and `A.target == cell.source`.
 The same parent cell may occur in multiple entries.
 Each endpoint may independently be a topology or a mesh; for a mesh, its
 topology determines its reference cells.
@@ -374,7 +367,7 @@ topology determines its reference cells.
 | `side_map(source, *entries)` | | `source: AbstractTopology \| Mesh`, one `(CellMap, DomainMap)` pair per source slot | A `SideMap` on `source` |
 
 The factory constructs `SideMap(source, entries)` with the pairs in source-slot order.
-The first cell determines `parent`.
+The first cell determines `target`.
 
 Continue with one interval slot for the edge, ordered from vertex label 1
 to vertex label 2. In the example library, triangle edges 0 and 1 have local
@@ -472,7 +465,7 @@ pull_back(pull_back(f, sm), sm.source[i])
 pull_back(pull_back(f, cell), A)
 ```
 
-The result has domain `A.parameter_domain` and the free indices of `f`.
+The result has domain `A.source` and the free indices of `f`.
 
 ## Domains in the example
 

@@ -134,7 +134,7 @@ passed to both `side_domain` and `side_map` for the same source topology.
 
 ```python
 def mesh_entries(mesh, reference):
-    if reference.parent != mesh.topology:
+    if reference.target != mesh.topology:
         raise ValueError("The reference relation must belong to the mesh topology.")
     return tuple((mesh[cell.cell_slot], inclusion) for cell, inclusion in reference.entries)
 ```
@@ -172,7 +172,7 @@ orientation policy. The core only transports and normalises the supplied vector.
 ```python
 def reference_facet_normal(K, local_facet):
     A = subentity_inclusion(K, dimension=K.dimension - 1, local_entity=local_facet)
-    F = A.parameter_domain
+    F = A.source
     J = jacobian(A)
     m = tensor(tuple(
         determinant(tensor(tuple(

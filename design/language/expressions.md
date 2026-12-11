@@ -158,9 +158,8 @@ with no such operand has domain `None`.
 The property always describes the resulting expression. An `Integral` stores
 its region as `integration_domain`. Its domain consists of the remaining
 product factors, or is `None` after full integration. A `PullBack` stores
-its `map` and has the domain from which that map starts: `parameter_domain`
-for a `DomainMap`, `reference_cell` for a `CellMap`, or `source`
-for a `SideMap`. A `PushForward` stores its
+its `map` and has domain `map.source`. For a factorwise pull-back, its domain
+is the expression’s product domain with `map.target` replaced by `map.source`. A `PushForward` stores its
 `mesh`, which is also its domain. For `Coordinate`, `Gradient`, `Divergence`
 and `Curl`, the stored domain is also the result's domain.
 

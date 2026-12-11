@@ -235,16 +235,16 @@ Extend `AbstractFunctionSpace`:
 
 ### Maps between domains
 
-| Function                                                                                  | Overload | Takes                                                                                                                                                                             | Returns     |
-| ----------------------------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| [`domain_map(parameter_domain, parameterisation, ambient_domain)`](topology.md#domainmap) |          | `parameter_domain: AbstractCoordinateDomain \| AbstractTopology \| tuple[SpatialDomain, ...]`, `parameterisation: AbstractExpression`, `ambient_domain: AbstractCoordinateDomain` | `DomainMap` |
-| [`pull_back(expression, map)`](topology.md#pullback)                                      |          | `expression: AbstractExpression`, `map: DomainMap \| SideMap \| CellMap`                                                                                                          | `PullBack`  |
+| Function                                                                | Overload | Takes                                                                                                                                                           | Returns     |
+| ----------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| [`domain_map(source, parameterisation, target)`](topology.md#domainmap) |          | `source: AbstractCoordinateDomain \| AbstractTopology \| tuple[SpatialDomain, ...]`, `parameterisation: AbstractExpression`, `target: AbstractCoordinateDomain` | `DomainMap` |
+| [`pull_back(expression, map)`](topology.md#pullback)                    |          | `expression: AbstractExpression`, `map: DomainMap \| SideMap \| CellMap`                                                                                        | `PullBack`  |
 
 ### Cell selection
 
 | Function                                             | Overload | Takes                                                | Returns                      |
 | ---------------------------------------------------- | -------- | ---------------------------------------------------- | ---------------------------- |
-| [`cell_map(parent, cell_slot)`](topology.md#cellmap) |          | `parent: AbstractTopology \| Mesh`, `cell_slot: int` | `CellMap(parent, cell_slot)` |
+| [`cell_map(target, cell_slot)`](topology.md#cellmap) |          | `target: AbstractTopology \| Mesh`, `cell_slot: int` | `CellMap(target, cell_slot)` |
 
 ### Restriction
 
@@ -260,15 +260,15 @@ Extend `AbstractFunctionSpace`:
 
 ### Calculus on a domain
 
-| Function                                                            | Overload | Takes                                                                 | Returns                                                                                                                            |
-| ------------------------------------------------------------------- | -------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| [`coordinate(domain)`](geometry.md#coordinate)                      |          | `domain: SpatialDomain`                                               | `Coordinate`                                                                                                                       |
-| [`gradient(expression, domain)`](geometry.md#gradient)              |          | `expression: AbstractExpression`, `domain: SpatialDomain`             | `Gradient`                                                                                                                         |
-| [`divergence(expression, domain)`](geometry.md#divergence-and-curl) |          | `expression: AbstractExpression`, `domain: SpatialDomain`             | `Divergence`                                                                                                                       |
-| [`curl(expression, domain)`](geometry.md#divergence-and-curl)       |          | `expression: AbstractExpression`, `domain: SpatialDomain`             | `Curl`                                                                                                                             |
-| [`jacobian(map)`](geometry.md#jacobian-and-density)                 |          | `map: DomainMap \| CellMap`                                           | `gradient(map.parameterisation, P)`, where `P` is `map.parameter_domain` for a `DomainMap` or `map.reference_cell` for a `CellMap` |
-| [`density(map)`](geometry.md#jacobian-and-density)                  |          | `map: DomainMap \| CellMap`                                           | `square_root(determinant(transpose(J) @ J))`, with `J = jacobian(map)`                                                             |
-| [`integral(expression, integration_domain)`](geometry.md#integral)  |          | `expression: AbstractExpression`, `integration_domain: SpatialDomain` | `Integral`                                                                                                                         |
+| Function                                                            | Overload | Takes                                                                 | Returns                                                                |
+| ------------------------------------------------------------------- | -------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| [`coordinate(domain)`](geometry.md#coordinate)                      |          | `domain: SpatialDomain`                                               | `Coordinate`                                                           |
+| [`gradient(expression, domain)`](geometry.md#gradient)              |          | `expression: AbstractExpression`, `domain: SpatialDomain`             | `Gradient`                                                             |
+| [`divergence(expression, domain)`](geometry.md#divergence-and-curl) |          | `expression: AbstractExpression`, `domain: SpatialDomain`             | `Divergence`                                                           |
+| [`curl(expression, domain)`](geometry.md#divergence-and-curl)       |          | `expression: AbstractExpression`, `domain: SpatialDomain`             | `Curl`                                                                 |
+| [`jacobian(map)`](geometry.md#jacobian-and-density)                 |          | `map: DomainMap \| CellMap`                                           | `gradient(map.parameterisation, map.source)`                           |
+| [`density(map)`](geometry.md#jacobian-and-density)                  |          | `map: DomainMap \| CellMap`                                           | `square_root(determinant(transpose(J) @ J))`, with `J = jacobian(map)` |
+| [`integral(expression, integration_domain)`](geometry.md#integral)  |          | `expression: AbstractExpression`, `integration_domain: SpatialDomain` | `Integral`                                                             |
 
 ### Fields on a mesh
 
@@ -376,7 +376,7 @@ from the default rules of [Domain](expressions.md#domain) and [Scalar type](expr
 | `Gradient`, `Divergence`, `Curl` | The domain $P$               | The scalar type of the expression |
 | `DirectionalDerivative`  | The domain of $f$                 | The scalar type of $f$            |
 | `Integral`               | Complementary domain for partial integration, otherwise none | The scalar type of the integrand  |
-| `PullBack`               | The parameter domain of the map | The scalar type of the expression |
+| `PullBack`               | `map.source`, replacing `map.target` in the product domain for a factorwise pull-back | The scalar type of the expression |
 | `Conormal`                 | $E$                                | Real                              |
 | `Function`               | The domain of the space, or none   | The scalar type of the space      |
 | `ReferenceValue` | The mesh topology | The scalar type of the expression |
