@@ -56,6 +56,9 @@ A real Euclidean space also supplies a coordinate domain with one axis per
 scalar component. For `V = euclidean_space((2, 2))`, `function(V, "F")`
 is a domain-independent matrix with shape `(2, 2)`, and `coordinate(V)`
 is a vector of length four.
+The coefficient shape equals the value shape. The method `component_index(component)`
+gives the row-major position of an entry, with index zero for a scalar.
+The method `independent_components()` enumerates the entries in that order.
 
 The factory defaults to shape `()` and scalar type `"real"`. Its keyword-only
 argument `scalar_type` selects the scalar type. For example,

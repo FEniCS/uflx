@@ -64,6 +64,12 @@ the first two factors gives the grouped domain `((A, B), C)`.
 | ------------- | -------- | ----- | ------- |
 | `tensor_product(left, right, *others)` | | Two or more function spaces | Their tensor product, with a library representation where available |
 
+For a binary product, the left space can supply a representation through
+`tensor_product_with(right)`. The default returns `None`, which selects
+`TensorProductSpace`. A mapped space delegates to its reference space and
+applies its mesh and transformation law to a specialised result. Products of
+three or more factors retain their declared grouping.
+
 Two scalar P1 spaces on intervals give four scalar basis functions on the
 square. A coefficient in this space has one coefficient per pair of basis
 indices. By comparison, the mixed slot `(V, W)` takes a pair of fields
@@ -90,6 +96,10 @@ array with no domain is already a constant.
 For a real matrix space `M = euclidean_space((n, n))`, `symmetric(M)` declares
 the subspace of matrices equal to their transpose. Its members have value shape
 `(n, n)` and the space has dimension `n * (n + 1) // 2`.
+Its independent coefficients have shape `(dimension,)` and follow the lower
+triangle row by row. The method `independent_components()` enumerates those
+entries in coefficient order. For example, `component_index((0, 1))` and
+`component_index((1, 0))` both give 1 in a symmetric two-by-two matrix.
 
 | `SymmetricSpace(space)` | |
 | ----------------------- | - |
