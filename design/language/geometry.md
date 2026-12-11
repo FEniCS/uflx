@@ -366,6 +366,24 @@ value = integral(pull_back(u, point_map), point_domain)
 `point_map` is $1$. `reference_position` is domain-free, with one component
 per reference coordinate.
 
+#### Sampling one reference-cell factor
+
+For a field `f` on a product of labelled cells `(I, J)`, a map from the
+one-point domain into `I` selects that factor. Its parameterisation carries
+the free sample index. With a fixed or runtime table of reference coordinates:
+
+```python
+q = index("q")
+xq = domain_map(euclidean_space((0,)), coordinates[q], I)
+values = evaluate_at_points(f, xq)
+moment = weighted_sum(values, weights, q)
+```
+
+At a coordinate $y$ in `J`, row $q$ of `values` equals $f(x_q,y)$.
+Differentiating in `J` holds $x_q$ fixed. Making `J` the target of the map
+instead samples the other factor. A map with one free row index can also
+be passed to `apply_quadrature(integral(f, I), xq, weights)`.
+
 #### Quadrature
 
 In finite-element assembly, quadrature is applied locally after mesh integrals
