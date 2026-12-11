@@ -114,12 +114,8 @@ def affine_map(F, points):
     return component_tensor(total, (l,))
 
 
-def topology(endpoint):
-    return endpoint.topology if isinstance(endpoint, Mesh) else endpoint
-
-
 def static_side_map(parent, source, *parent_slots):
-    T, S = topology(parent), topology(source)
+    T, S = parent.topology, source.topology
     entries = []
     for i, j in enumerate(parent_slots):
         F, K = S.cell_types[i], T.cell_types[j]

@@ -115,7 +115,7 @@ physical coordinates coincide.
 | ------------------ | - |
 | Extends | `Base` |
 | Provides | `cell_types` |
-| Derived | `dimension`, the dimension of the cell types |
+| Derived | `dimension`, the dimension of the cell types, and `topology`, the topology itself |
 | Defined by | A subclass outside the core |
 
 - `cell_types` is a nonempty `tuple` of `AbstractCellType`s of the same
@@ -242,14 +242,13 @@ even if its reference-cell type is the same as that of the first slot.
 | Extends | `Base` |
 | Takes | `target: AbstractTopology \| Mesh`, `cell_slot: int` |
 | Properties | `target`, the topology or mesh carrying the field, and `cell_slot`, the local cell to read |
-| Requires | `cell_slot` is a valid slot of `topology`, and `topology.cell_types[cell_slot]` is a reference cell |
-| Derived | `topology`, `source`, `free_indices`, and, for a mesh, `parameterisation`, as described below |
+| Requires | `cell_slot` is a valid slot of `target.topology`, and `target.topology.cell_types[cell_slot]` is a reference cell |
+| Derived | `source`, `free_indices`, and, for a mesh, `parameterisation`, as described below |
 | Raises | `ValueError` if a requirement fails |
 
 | Derived property | Meaning |
 | ---------------- | ------- |
-| `topology` | `target` itself when it is a topology; otherwise `target.topology`. |
-| `source` | `topology.cell_types[cell_slot]`, the domain of the field after pull-back. |
+| `source` | `target.topology.cell_types[cell_slot]`, the domain of the field after pull-back. |
 | `free_indices` | Always `()`; selecting a cell introduces no array index. |
 | `parameterisation` | For a mesh, its coordinate expression pulled back to the selected reference cell. |
 
