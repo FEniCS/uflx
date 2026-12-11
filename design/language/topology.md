@@ -51,22 +51,24 @@ Examples:
 
 ### `EuclideanSpace`
 
-A Euclidean space describes real values of a fixed shape and supplies a coordinate
-domain with one axis per scalar component. For `V = euclidean_space((2, 2))`,
-`function(V, "F")` is a domain-independent matrix with shape `(2, 2)`.
-The coordinate expression `coordinate(V)` is a vector of length four.
+A Euclidean space describes real or complex values of a fixed shape.
+A real Euclidean space also supplies a coordinate domain with one axis per
+scalar component. For `V = euclidean_space((2, 2))`, `function(V, "F")`
+is a domain-independent matrix with shape `(2, 2)`, and `coordinate(V)`
+is a vector of length four.
 
-The factory defaults to shape `()`, the one-dimensional space of real scalars.
-The space of one-component vectors has shape `(1,)`. The point domain has
-shape `(0,)`, with no coordinate axes.
+The factory defaults to shape `()` and scalar type `"real"`. Its keyword-only
+argument `scalar_type` selects the scalar type. For example,
+`euclidean_space((2,), scalar_type="complex")` is the space of two-component
+complex vectors. The real point domain has shape `(0,)`, with no coordinate axes.
 
-| `EuclideanSpace(value_shape)` | |
-| ----------------------------- | - |
+| `EuclideanSpace(value_shape, scalar_type)` | |
+| ----------------------------------------- | - |
 | Extends | `AbstractCoordinateDomain` and `AbstractFunctionSpace` |
-| Free function | `euclidean_space(shape)` |
-| Takes | A tuple of nonnegative integer extents, stored as `value_shape` |
-| Properties | `dimension` is the product of the extents, `ambient_domain` is the space itself, `domain` is `None`, `scalar_type` is real, and `argument_spaces` is `()` |
-| Raises | `TypeError` for a non-tuple shape or a non-integer extent, including a Boolean. `ValueError` for a negative extent. |
+| Free function | `euclidean_space(shape, scalar_type)` |
+| Takes | A tuple of nonnegative integer extents, stored as `value_shape`, and a `scalar_type` of `"real"` or `"complex"` |
+| Properties | `dimension` is the product of the extents, `ambient_domain` is the space itself, `domain` is `None`, and `argument_spaces` is `()` |
+| Raises | `TypeError` for a non-tuple shape or a non-integer extent, including a Boolean. `ValueError` for a negative extent or an unsupported scalar type. |
 
 Worked examples for this chapter: [the unit simplex](../examples/library.md#the-unit-simplex).
 

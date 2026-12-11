@@ -73,8 +73,8 @@ spatial coordinate.
 
 ### Spaces of constants
 
-The core [Euclidean space](topology.md#euclideanspace) provides real scalars,
-vectors and tensors. For example, `function(euclidean_space(), "k")` declares
+The core [Euclidean space](topology.md#euclideanspace) provides real or complex
+scalars, vectors and tensors. For example, `function(euclidean_space(), "k")` declares
 a real scalar parameter.
 
 A space of domain-independent constants has `domain is None` and

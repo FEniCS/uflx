@@ -229,9 +229,9 @@ Extend `AbstractFunctionSpace`:
 
 ### Domains
 
-| Function                                               | Overload | Takes                                                           | Returns          |
-| ------------------------------------------------------ | -------- | --------------------------------------------------------------- | ---------------- |
-| [`euclidean_space(shape)`](topology.md#euclideanspace) |          | A tuple of nonnegative integer extents, stored as `value_shape` | `EuclideanSpace` |
+| Function                                                            | Overload | Takes                                                                                                           | Returns          |
+| ------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------- | ---------------- |
+| [`euclidean_space(shape, scalar_type)`](topology.md#euclideanspace) |          | A tuple of nonnegative integer extents, stored as `value_shape`, and a `scalar_type` of `"real"` or `"complex"` | `EuclideanSpace` |
 
 ### Maps between domains
 
