@@ -181,12 +181,11 @@ the [geometry preparation contract](rewriting.md#evaluation-traversal).
 ### Change of coordinates
 
 To read a pushed-forward field on a physical cell, read the original field
-on the corresponding topology cell and apply its transformation law. With
+on the corresponding reference cell and apply its transformation law. With
 the identity law, the two cell values agree component by component.
 
 For a mesh cell $\psi = D_j =$ `cell_map(D, j)` with topology $T$, let
-$K_j$ be its reference cell and $\hat f$ the reference field read there
-using the topology cell or its [ordered factors](geometry.md#pushforward),
+$K_j$ be its reference cell, $\hat f$ the [reference value on $K_j$](geometry.md#pushforward),
 and $m_\psi$ be the law $m$ on $\psi$ (see
 [`TransformationLaw`](geometry.md#transformationlaw)).
 
