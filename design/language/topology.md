@@ -91,6 +91,11 @@ maps. General inclusions, such as cuts, need not follow sub-entities.
 ### `AbstractReferenceCell`
 
 `AbstractReferenceCell` is a cell type that is also a coordinate domain.
+A Cartesian reference cell exposes a tuple `factors` in reference-coordinate
+order. A quadrilateral has two interval factors, a hexahedron has three, and
+a prism has a triangle followed by an interval. Their coordinates concatenate
+to give the native cell coordinates. The default `factors` is `()`.
+Labels can distinguish interval axes for integrations over a single factor.
 Libraries may supply vertex coordinates for constructing inclusions; these
 are not required by the core.
 
@@ -165,16 +170,19 @@ always named separately. A `DomainMap` is not an
 | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Extends                          | `Base` |
 | Free function                    | `domain_map(source, parameterisation, target)`                                                                                                                                                                           |
-| Takes                            | `source: AbstractCoordinateDomain \| AbstractTopology \| tuple[SpatialDomain, ...]`, `parameterisation: AbstractExpression`, `target: AbstractCoordinateDomain` |
+| Takes                            | `source: AbstractCoordinateDomain \| AbstractTopology \| tuple[SpatialDomain, ...]`, `parameterisation: AbstractExpression`, `target: Argument[AbstractCoordinateDomain]` |
 | Properties | `source`, the domain of the map inputs; `parameterisation`, the coordinate expression; and `target`, the coordinate domain of the outputs |
-| Requires | `parameterisation` has domain `source` or no domain; it is real, has value shape `(n,)` with `n = target.dimension`, and has argument spaces `()` |
+| Requires | `parameterisation` has domain `source` or no domain; it is real, has value shape `(n,)` with `n` the total coordinate dimension of the target, and has argument spaces `()` |
 | Derived                          | `free_indices`, the free indices of `parameterisation` |
 | Raises                           | `ValueError` if another requirement fails                                                                                                                                   |
 
 A domain map may project onto fewer coordinates. For example,
 $(x,y) \mapsto x$ can take either a two-dimensional Euclidean space or a
-product of two lines as its parameter domain. Its target coordinate
-dimension is `target.dimension`.
+product of two lines as its parameter domain. The target can also be an
+ordered product of real coordinate domains. Its parameterisation supplies
+one coordinate vector with successive entries for each factor. For example,
+`domain_map(K, coordinate(K), K.factors)` reads a factorised field on the
+reference cell `K`.
 Coordinates alone do not select a cell or reference preimage in a mesh;
 mesh-field evaluation uses [cell](#cellmap) or [side maps](#sidemap).
 
@@ -210,7 +218,7 @@ For a map $m:P\to A$ between coordinate domains and a field $f$ on
 $A\times B$, `pull_back(f, m)` lives on $P\times B$ and takes the value
 $f(m(p),b)$ at $(p,b)$. Replace the unique occurrence of $A$ in its
 original position, including inside nested products. The other factors keep
-their coordinates and local cells. A repeated target is ambiguous, as for
+their coordinates and local cells. A map targeting the whole product reads every factor together. A repeated target is ambiguous, as for
 integration over one factor.
 
 For example, a quadrature point in $A$ with free row index `q` gives a

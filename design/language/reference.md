@@ -235,10 +235,10 @@ Extend `AbstractFunctionSpace`:
 
 ### Maps between domains
 
-| Function                                                                | Overload | Takes                                                                                                                                                           | Returns     |
-| ----------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| [`domain_map(source, parameterisation, target)`](topology.md#domainmap) |          | `source: AbstractCoordinateDomain \| AbstractTopology \| tuple[SpatialDomain, ...]`, `parameterisation: AbstractExpression`, `target: AbstractCoordinateDomain` | `DomainMap` |
-| [`pull_back(expression, map)`](topology.md#pullback)                    |          | `expression: AbstractExpression`, `map: DomainMap \| SideMap \| CellMap`                                                                                        | `PullBack`  |
+| Function                                                                | Overload | Takes                                                                                                                                                                     | Returns     |
+| ----------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| [`domain_map(source, parameterisation, target)`](topology.md#domainmap) |          | `source: AbstractCoordinateDomain \| AbstractTopology \| tuple[SpatialDomain, ...]`, `parameterisation: AbstractExpression`, `target: Argument[AbstractCoordinateDomain]` | `DomainMap` |
+| [`pull_back(expression, map)`](topology.md#pullback)                    |          | `expression: AbstractExpression`, `map: DomainMap \| SideMap \| CellMap`                                                                                                  | `PullBack`  |
 
 ### Cell selection
 

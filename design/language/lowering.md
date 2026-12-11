@@ -185,7 +185,8 @@ on the corresponding topology cell and apply its transformation law. With
 the identity law, the two cell values agree component by component.
 
 For a mesh cell $\psi = D_j =$ `cell_map(D, j)` with topology $T$, let
-$K_j$ be its reference cell, $\hat f$ = `pull_back(f, cell_map(T, j))`,
+$K_j$ be its reference cell and $\hat f$ the reference field read there
+using the topology cell or its [ordered factors](geometry.md#pushforward),
 and $m_\psi$ be the law $m$ on $\psi$ (see
 [`TransformationLaw`](geometry.md#transformationlaw)).
 

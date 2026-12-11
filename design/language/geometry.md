@@ -498,11 +498,10 @@ the pseudoinverse on embedded cells.
 
 ### `PushForward`
 
-`PushForward(expression, mesh, law)` carries a field from the mesh's topology
-to the physical mesh. `law` specifies how its value axes and density weight
+`PushForward(expression, mesh, law)` carries a reference field to the physical mesh. `law` specifies how its value axes and density weight
 transform under each cell's coordinate map.
 
-`PushForward` applies a `TransformationLaw` to a topology field. Geometry-dependent basis transformations are supplied through cell evaluation by the space library.
+The field may live on the topology or on the ordered reference factors shared by all its cells. Geometry-dependent basis transformations are supplied through cell evaluation by the space library.
 
 The identity law reverses pull-back cellwise; other laws also transform
 values.
@@ -511,8 +510,8 @@ values.
 | ---------------------- | ------------------------------------------------------------------- |
 | Extends                | `AbstractExpression` |
 | Takes                  | `expression: AbstractExpression`, `mesh: Mesh`, `law: TransformationLaw` |
-| Properties | `expression`, the field on the topology; `mesh`, the physical destination; and `law`, the transformation of field values |
-| Requires | `expression` has domain `mesh.topology` or no domain; each trailing value axis selected by `law.variances` has extent `mesh.topology.dimension` |
+| Properties | `expression`, the reference field; `mesh`, the physical destination; and `law`, the transformation of field values |
+| Requires | `expression` has domain `mesh.topology`, the common nonempty tuple of reference-cell factors, or no domain; each trailing value axis selected by `law.variances` has extent `mesh.topology.dimension` |
 | Static type | The value shape of `expression` with each transformed axis replaced by the ambient coordinate dimension of `mesh`; domain `mesh` |
 | Raises                 | `ValueError` if another requirement fails |
 
@@ -523,7 +522,10 @@ values.
 Writing `f`, `D` and `m` for these arguments and `T = D.topology`, let $k$
 and $n$ be the topology and ambient dimensions. The pull-back of `PushForward(f, D, m)` by `cell_map(D, j)` is
 $m_\psi(\hat f)$, with $\psi$ the cell and $\hat f$ =
-`pull_back(f, cell_map(T, j))`. The push-forward of the coordinate function
+`pull_back(f, cell_map(T, j))` for topology fields. For a field on the factors of
+`K = T.cell_types[j]`, use `pull_back(f, domain_map(K, coordinate(K), K.factors))`.
+This evaluates the components at the factor coordinates before applying the
+cell's transformation law. The push-forward of the coordinate function
 $x$ of $D$ by `transformation_law((), 0)` is `coordinate(D)`.
 
 Physical finite-element functions are declared in a [mapped space](forms.md#mappedspace).
