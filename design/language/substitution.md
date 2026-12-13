@@ -26,16 +26,22 @@ derivative binds `u` in `f`, but the evaluation point is a free use of
 point and gives `DirectionalDerivative(f, u, u0, h)` for a fresh `u0`
 in the same space.
 
-Which occurrences can be seen depends on which edges of the graph are
-followed. For example, `u` might appear only in the parameterisation of
-the map in `pull_back(f, φ)`. The construction walk sees that dependency.
-Directional differentiation must expose it before using the value walk.
+In `pull_back(f, domain_map(P, u, Q))`, both walks see the field `f`
+and the position `u`. Substituting `v` for `u` on the value walk changes
+the position while preserving `P` and `Q`. If `u` also occurs in the
+space of `f`, the construction walk sees that additional occurrence.
+A name can therefore be both an operand and a dependency of a type.
 
 | Rule | Walk or condition | Definition |
 | ---- | ----------------- | ---------- |
 | SB20 | Free occurrence | Look for a structurally equal name on the chosen walk. Ignore occurrences bound in that operand, the declaration of the name itself, and names mentioned only inside labels. |
 | SB21 | Construction walk | Follow construction dependencies, including domains, maps, spaces and the spaces of declared functions. Respect the scopes below. Explicit `replace` rebuilds [derived labels](expressions.md#derived-indices) even though their contents add no free occurrences. |
-| SB22 | Value walk | Follow expression value operands and index operands within their scopes. A `Function` contributes itself. Leave spaces, labels, domains, maps and other non-expression metadata untouched. |
+| SB22 | Value walk | Follow the operands of each node within their scopes. Include the expression and map of a `PullBack`, the parameterisation of a `DomainMap`, the selectors of an `Indexed` expression and the free indices of a `Zero`. A `Function` contributes itself. Leave domains, spaces, labels and binding declarations untouched except for capture-avoiding renames. |
+
+Value occurrence, value substitution and substitution at a differentiation
+point all use SB22. Operand membership is independent of which tangents
+a derivative rule requires. The [evaluation traversal](rewriting.md#evaluation-traversal)
+uses the expression operands in SB01 when rewriting a node.
 
 The space of a declared function can depend on other free names.
 Both walks visit tuples member by member. Unless otherwise stated, substitution

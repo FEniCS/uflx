@@ -29,7 +29,7 @@ which operands take the value at the differentiation point.
 | Geometry preparation and inner derivatives | D21–D23, D13 |
 | Independent expression | L10 |
 | Variable | D11 |
-| Node with a forward rule | Apply the [node’s forward rule](extensions.md#rule-tables). Core nodes supply B02, D01–D10, D12 and D19–D20. |
+| Node with a forward rule | Apply the [node’s forward rule](extensions.md#rule-tables). Core nodes supply B02, D01–D10, D12, D14 and D19–D20. |
 | Linear and structural fallback | L01–L04, then ST01, with $\delta b = \mathrm{D} b$ |
 
 ### Geometry preparation
@@ -46,7 +46,7 @@ Its variable declaration, point and direction stay as supplied.
 | Rule | Condition | Requirement |
 | ---- | --------- | ----------- |
 | D21 | Inner derivatives remain | Resolve them inside out, each with its own variable, point and direction |
-| D22 | A variable occurs in a non-value dependency | Expose the dependence through integral expansion, spatial mapping and library reconstruction, or use an explicit derivative rule. Recheck exposed expressions; independent geometry needs no expansion. |
+| D22 | A variable occurs outside the operand graph (SB22) | Expose the dependence through integral expansion, spatial mapping and library reconstruction, or use an explicit derivative rule. Recheck exposed expressions; independent geometry needs no expansion. |
 | D23 | Dependence remains unresolved or no compatible fixed-space representation is supplied | Raise `ValueError` identifying the dependency. Neither infer independence from value operands alone nor choose implicit transport. |
 
 Preparation uses the spatial recipes, resolving newly exposed
@@ -82,10 +82,18 @@ even be `u` itself. For real scalars in a constant space,
 | D11 | $f=x$ for a single function, or $f=x_k$ for a tuple variable | $h$ for a single function, or $h_k$ for the matching tuple member |
 | D12 | `Apply(b, G)` | `apply(Db, G_at)` plus one `apply(b_at, G_at_with_Dg)` per slot: replace just that slot of `G_at` by its derivative. Differentiate tuple-valued slots member by member. Here `b_at` and `G_at` are evaluated at $a$; inserted directions remain unchanged. |
 | D13 | `DirectionalDerivative` | Resolve the inner derivative, including D21–D23, before differentiating its result. Its point and direction are outside its variable scope, so their free dependencies participate in the outer derivative. |
+| D14 | `PullBack(g, φ)` with `φ = DomainMap(P, m, Q)` | Let $M$ be the full map into the domain of $g$. With $M_a$ and $g_a$ evaluated at $a$, use $(Dg)\circ M_a + ((\nabla g_a)\circ M_a)\,DM$. Contract the last gradient axis with the position variation. Omit independent contributions. |
 
 | Rule | Applies to | Requirement |
 | --- | --- | --- |
 | D15 | Dependence on the derivative variable | First use the construction walk to detect dependencies, including geometry and spaces; apply D21–D23 before SH15 and SB22. Tuple variables vary simultaneously, including under conjugation. Map-valued points and directions may be symbolic forms with admissible signatures whose applications the recipe evaluates. |
+
+The position in a pull-back is an operand even if the field is spatially
+constant. A domain-independent field contributes only its own variation.
+For a map covering the whole domain, $M=m$. For a factorwise map,
+extend $m$ by the identity on the untouched factors as in CC01.
+For example, $M(p,b)=(m(p),b)$ has variation $DM(p,b)=(Dm(p),0)$
+when varying a parameter of $m$ at fixed $(p,b)$.
 
 For a fixed bilinear map $B$ and fixed $v$, varying $u$ in direction $h$
 in $B(u,v)$ gives $B(h,v)$. If both slots vary, D12 adds one term for
@@ -107,7 +115,7 @@ and directions.
 
 | Rule | Applies to | Requirement |
 | --- | --- | --- |
-| SB18 | Derivative substitution | After D21–D23, for `DirectionalDerivative(b, x, a, h)`, match original operands before substituting `[x := a]` into undifferentiated value operands; insert `h` unchanged. Remaining domains, maps and spaces must be independent of $x$ or handled by an explicit derivative rule. |
+| SB18 | Derivative substitution | After D21–D23, for `DirectionalDerivative(b, x, a, h)`, match original operands before substituting `[x := a]` into undifferentiated operands under SB22, including map parameterisations. Insert `h` unchanged. Remaining domains and spaces must be independent of $x$ or handled by an explicit derivative rule. |
 
 ## Applying gradients
 
