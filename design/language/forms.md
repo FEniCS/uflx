@@ -620,9 +620,38 @@ declares bound functions; `Apply.arguments` stores the values supplied to them.
 | Product of spaces | A tuple with the same grouping at every level and an admissible value for each leaf space |
 
 A product-space argument occupies one slot. Free indices give families of
-applications. Admissibility checks static signatures, not discrete-space
-membership. Real values enter complex arguments by complex embedding before
-substitution, member by member.
+applications. Construction checks static signatures without requiring
+discrete-space membership. Real values enter complex arguments by complex
+embedding before substitution, member by member.
+
+On an embedded mesh `M`, a [mapped space](#mappedspace) also requires
+tangency in the last `len(V.law.variances)` axes of each supplied value.
+Covariant and contravariant axes both map into the tangent space. The
+density weight imposes no constraint. This applies to `apply`, `partial`
+and the point and direction of a `DirectionalDerivative`. Full-dimensional
+meshes and spaces with no transformed axes have no such restriction.
+
+Construction raises `ValueError` if it cannot establish tangency. A mapped
+function or push-forward guarantees tangency in its transformed axes.
+A typed zero is tangential in every axis. A gradient guarantees tangency in
+its derivative axis. The [coordinate gradient](geometry.md#the-frame) is
+an orthogonal projector, so both axes are tangential.
+
+For example, to supply an ambient vector `z` to a surface Raviart–Thomas
+slot or an ambient matrix `A` to a doubly mapped slot, project the required
+axes explicitly.
+
+```python
+P = gradient(coordinate(M), M)
+apply(vector_form, (P @ z,))
+apply(matrix_form, (P @ A @ P,))
+```
+
+Indexing and tensor construction carry tangency between a value axis and
+its corresponding free index. Sums preserve it when both terms have it.
+A contraction preserves it in a remaining index when the other factor
+is independent of that index. In particular, `u[i] * v[i]` need not be
+tangential in `i` even if both vectors are tangential.
 
 Mesh coordinates must remain free of unbound indices after slot substitution.
 If supplying an argument would introduce a free index into the coordinates of

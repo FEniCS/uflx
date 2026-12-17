@@ -7,6 +7,12 @@ A rewrite changes how a value is expressed. Applying the identity form
 by `w`. Anything using that result must still see the same value, shape,
 argument slots and free indices on the original domain.
 
+For every [admissible substitution](forms.md#admissible-argument-values),
+lowering before substitution must give the same mathematical value as
+lowering afterwards. In particular, `lower(apply(lower(a), (z,)))` and
+`lower(apply(a, (z,)))` agree for an admissible argument `z` of a one-slot
+form `a`.
+
 | Rule | Applies to | Requirement |
 | ---- | ---------- | ----------- |
 | SH01 | Every rewrite | For a valid input expression, a rewrite preserves its mathematical value and [binding](substitution.md#substitution-and-binding) and must have a [compatible type](#type-compatibility-of-rewrites). Floating-point evaluation of the original and rewritten expressions may differ. Algebraic simplification is not required. The [mathematical admissibility](rules.md#mathematical-admissibility) convention applies. Zero times an undefined value remains undefined. |
