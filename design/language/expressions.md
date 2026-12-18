@@ -10,20 +10,98 @@ describes the result of an expression without evaluating it.
 | `AbstractExpression` |                                                                                      |
 | -------------------- | ------------------------------------------------------------------------------------ |
 | Extends              | `Base`                                                                               |
-| Provides             | `value_shape`, `free_indices`, `scalar_type`, `domain`, `argument_spaces` |
+| Provides             | `codomain`, `free_indices`, `domain`, `argument_spaces` |
 
 | Property | Meaning |
 | -------- | ------- |
-| `value_shape` | Length of each array axis, in order; `()` for a scalar. |
+| `codomain` | Space of output values at a point, for fixed free indices and arguments. |
 | `free_indices` | Unbound indices on which the value depends, paired with their extents in first-occurrence order. |
-| `scalar_type` | Boolean, real or complex scalar values of the expression. |
 | `domain` | Where the expression is defined; `None` when it has no spatial argument. |
 | `argument_spaces` | Spaces of the multilinear arguments on which the expression depends; `()` when there are none. |
 
-These five derived properties form the static type (see
-[Argument spaces](forms.md#argument-spaces)). The value shape is a `tuple` of
-[extents](#extents), one per axis; `()` denotes a scalar. The array rank,
-written simply as rank, is the number of axes.
+These four properties form the static type. For example, a scalar field
+$u: \Omega \to \mathbb C$ has spatial domain $\Omega$, codomain $\mathbb C$
+and no argument spaces. A scalar form $a: V \times W \to \mathbb C$ has
+the same codomain, spatial domain `None` and [argument spaces](forms.md#argument-spaces)
+`(V, W)`. Each argument space determines linearity in its own slot.
+
+### Codomain
+
+The codomain of a scalar is a space. The real and complex scalar spaces
+also serve as [spaces of constants](forms.md#spaces-of-constants).
+
+| `RealSpace()`, `ComplexSpace()` | |
+| ------------------------------- | - |
+| Extends | `AbstractFunctionSpace` |
+| Free function | `real_space()`, `complex_space()` |
+| Takes | No arguments |
+| Properties | `codomain` and `scalar_space` are the space itself. Both `value_shape` and `coefficient_shape` are `()`, and `dimension` is 1 over the space's own field. |
+
+| `BooleanSpace()` | |
+| ---------------- | - |
+| Extends | `Base` |
+| Free function | `boolean_space()` |
+| Takes | No arguments |
+| Properties | `scalar_space` is the space itself and `value_shape` is `()`. |
+
+`BooleanSpace` is the two-element set of truth values. It cannot be used
+as a function space. Throughout this document, real, complex and Boolean
+refer to these three spaces. For example,
+
+```python
+R = real_space()
+C = complex_space()
+z = function(C, "z")
+
+z.codomain == C
+conjugate(z).codomain == C
+real_part(z).codomain == R
+abs(z).codomain == R
+(z * conjugate(z)).codomain == C
+```
+
+The last product uses complex arithmetic even though its mathematical
+value is real. The codomain need not be the image of the expression.
+
+### Array spaces
+
+`array_space(S, shape)` describes arrays with entries in a scalar space
+`S`. The shape is a tuple of [extents](#extents), one per axis. The rank
+is the number of axes. Shape `()` gives back `S` itself.
+
+| Free function | Overload | Takes | Returns |
+| ------------- | -------- | ----- | ------- |
+| `array_space(S, shape)` | | `S: RealSpace \| ComplexSpace \| BooleanSpace`, `shape: tuple[int \| AbstractExtent, ...]` | `S` for `()`, otherwise `ArraySpace` for fixed numerical arrays and `ArrayCodomain` for all other arrays |
+
+| `ArraySpace(scalar_space, value_shape)` | |
+| --------------------------------------- | - |
+| Extends | `AbstractFunctionSpace` |
+| Takes | A `RealSpace` or `ComplexSpace` and a nonempty tuple of nonnegative integer extents |
+| Properties | `scalar_space` and `value_shape` as supplied. The codomain is the space itself. The dimension is the product of the extents. |
+
+| `ArrayCodomain(scalar_space, value_shape)` | |
+| ------------------------------------------ | - |
+| Extends | `Base` |
+| Takes | A scalar space and a nonempty tuple of extents. Either the entries are Boolean or at least one extent is symbolic. |
+| Properties | `scalar_space` and `value_shape` as supplied |
+
+Only the fixed numerical case supplies a space of constants with a basis.
+Both array constructors reject an empty shape with `ValueError`. The factory
+and constructors reject a non-scalar entry space or a malformed extent with
+`TypeError` and a negative extent with `ValueError`.
+
+For every expression `e`, the following identities hold.
+
+```python
+e.value_shape == e.codomain.value_shape
+e.codomain == array_space(e.codomain.scalar_space, e.value_shape)
+```
+
+For example, if `u` is a two-component complex field on a mesh in
+[`euclidean_space(3)`](topology.md#euclideanspace), then
+`u.codomain == array_space(C, (2,))` and
+`u[0].codomain == C`. The mesh determines the number of coordinate
+directions independently of the number of field components.
 
 ### Extents
 
@@ -102,10 +180,10 @@ from the edges of the node that are expressions:
 - An `Index` that occurs in two edges must have the same extent in both edges,
   or construction raises `ValueError`.
 
-### Scalar type
+### Scalar space
 
-The scalar type is Boolean, real or complex. Boolean is distinct from both
-numerical types: no Boolean-to-number conversion or promotion is implicit.
+An operation determines its output scalar space from the scalar spaces
+of its operands. Boolean values never promote to numbers.
 Unless the [static type table](reference.md#appendix-static-type-table) states
 otherwise, numerical operands give a complex result if and only if at least
 one operand is complex; all-Boolean operands give a Boolean result. Mixing
@@ -118,11 +196,8 @@ tensor operations, complex operations, calculus and `Form` require numerical
 values; Boolean operands raise `ValueError`. Function spaces remain over
 real or complex scalars. A library may supply Boolean expression terminals.
 
-The Python representation of the scalar types is implementation-defined. When
-stored as a construction argument, it must satisfy rule 1.
-
-For numerical expressions, the scalar type is the arithmetic in which the
-expression is evaluated, not a statement about the value. A real `SquareRoot`, `Logarithm` or `Power` whose
+The scalar space determines the arithmetic independently of the numerical
+precision chosen by the compiler. A real `SquareRoot`, `Logarithm` or `Power` whose
 value is not a real number, such as `square_root(Integer(-1))`, is undefined.
 
 For each UFLx scalar operation with a C complex counterpart, the numerical
@@ -224,7 +299,7 @@ individual choices.
 | Extends | `AbstractExpression` |
 | Takes | `value: bool` |
 | Properties | `value`, of exact Python type `bool` |
-| Static type | Value shape `()`, Boolean, no free indices, no domain and argument spaces `()` |
+| Static type | Codomain `boolean_space()`, no free indices, no domain and argument spaces `()` |
 | Raises | `TypeError` if `value` is not exactly a Python `bool` |
 
 `Boolean(True)` and `Boolean(False)` are valid. `Boolean(1)` and
@@ -292,8 +367,8 @@ Numerical equality is distinct from structural `==`.
 
 ### Literals
 
-A literal is a number written in an expression, such as `Integer(2) * u`.
-`Integer` and `Float` are real terminals with value shape `()`, no free
+A numerical literal is a number written in an expression, such as `Integer(2) * u`.
+`Integer` and `Float` are terminals with codomain `real_space()`, no free
 indices, no domain and argument spaces `()`.
 
 | `Integer(value)` |                       |
@@ -310,6 +385,24 @@ indices, no domain and argument spaces `()`.
 [the base object](rules.md#the-base-object-base). So `Integer(True)` raises
 `TypeError`, and `Float(-0.0) != Float(0.0)`.
 
+The constructor determines how the literal is stored. Its codomain
+determines how it participates in arithmetic.
+
+```python
+n = Integer(1)
+x = Float(1.0)
+z = Complex(n, Integer(0))
+
+n != x
+n.codomain == x.codomain == real_space()
+z.codomain == complex_space()
+(n + z).codomain == complex_space()
+Boolean(True).codomain == boolean_space()
+```
+
+Promotion applies to the sum. The integer literal retains its real
+codomain. In particular, `Integer` introduces no separate integer space.
+
 A rational number is the `Division` of two `Integer`s, such as
 `Integer(1) / Integer(3)`. The compiler chooses its numerical evaluation;
 the core has no rational literal.
@@ -325,11 +418,11 @@ imaginary part.
 | Extends               | `AbstractExpression` |
 | Takes                 | `real, imag: Integer \| Float` |
 | Properties            | `real` and `imag`, the real and imaginary parts |
-| Static type           | Value shape `()`, complex, no free indices, no domain and argument spaces `()` |
+| Static type           | Codomain `complex_space()`, no free indices, no domain and argument spaces `()` |
 
 ```python
 Complex(Integer(0), Integer(1))  # The imaginary unit.
-Complex(Integer(-1), Integer(0))  # Minus one with complex scalar type.
+Complex(Integer(-1), Integer(0))  # Minus one with complex scalar space.
 ```
 
 `Complex` retains its parts and stays complex even when the imaginary part
@@ -346,19 +439,18 @@ part $-0$. [C draft N3220, Annex G.5.2 ¶2](https://www.open-std.org/jtc1/sc22/w
 
 ### `Zero`
 
-`Zero` represents zero with a specified value shape, free indices, argument
-spaces and scalar type (real or complex).
+`Zero` represents zero in a specified numerical codomain.
 
-| `Zero(value_shape, free_indices, argument_spaces, scalar_type)` |                                                                                                                                |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Extends                                            | `AbstractExpression` |
-| Properties                                         | `value_shape`, `free_indices`, `argument_spaces` and `scalar_type`, as in [Extents](#extents), [Free indices](#free-indices) [Argument spaces](forms.md#argument-spaces) and [Scalar type](#scalar-type) |
-| Static type                                        | The stored properties, with no domain                                                                                         |
-| Raises                                             | `ValueError` for a negative extent or an index that occurs twice |
+| `Zero(codomain, free_indices, argument_spaces)` | |
+| ---------------------------------------------- | - |
+| Extends | `AbstractExpression` |
+| Properties | [Codomain](#codomain), [free indices](#free-indices) and [argument spaces](forms.md#argument-spaces) |
+| Static type | The stored properties, with no spatial domain |
+| Raises | `ValueError` for a Boolean codomain, a negative index extent or an index that occurs twice |
 
-For example, `Zero((3,), (), (), real)` is a real zero vector and
-`Zero((), (), (V,), complex)` is a complex zero form on `V`. Here `real` and
-`complex` denote the scalar types, not Python numeric constructors.
+For example, `Zero(array_space(real_space(), (3,)), (), ())` is a real zero vector.
+With `C = complex_space()`, `Zero(C, (), (V,))`
+is a complex-valued zero form on `V`.
 
 ### Arithmetic
 
@@ -412,8 +504,8 @@ raise `ValueError`. Free indices follow the [default rule](#free-indices).
 
 | Operands | Value |
 | -------- | ----- |
-| Defined base, exponent zero | One, including `0**0`, with the scalar type of the power |
-| Defined base, exponent one | The base value, with the scalar type of the power |
+| Defined base, exponent zero | One, including `0**0`, with the scalar space of the power |
+| Defined base, exponent one | The base value, with the scalar space of the power |
 | Other defined powers | The real power for real operands, or the principal complex value consistent with `Logarithm` |
 | Either operand undefined | Undefined, including an undefined base raised to zero |
 
@@ -514,7 +606,7 @@ For a map, conjugation also conjugates its input representation, as in
 
 These nodes and `Absolute` are the only nodes that take a complex operand to
 a real expression. The composition `(f + conjugate(f)) / Integer(2)` has the
-value of the real part but remains complex by the [scalar-type rule](#scalar-type).
+value of the real part but remains complex by the [scalar-space rule](#scalar-space).
 
 Their free functions apply entrywise to tensors (see
 [Tensor arithmetic](#tensor-arithmetic)).
@@ -577,7 +669,7 @@ IEEE 754 requires correct rounding for real square root. The expression
 
 A matrix is a `Tensor` of `Tensor`s.
 
-Value shapes may contain extent 0, as in `coordinate(euclidean_space((0,)))`. An empty
+Value shapes may contain extent 0, as in `coordinate(euclidean_space(0))`. An empty
 `Tensor` cannot provide the entry shape `s`. Use `Zero` for a typed zero or
 [`broadcast_to`](#broadcastto) with an operand supplying the member type.
 
@@ -599,7 +691,7 @@ align with the trailing target axes. It binds no indices.
 | Takes | `value: AbstractExpression`, `value_shape: tuple[int \| AbstractExtent, ...]` |
 | Properties | `value` and the complete target `value_shape` |
 | Requires | Target entries are [extents](#extents); target rank is at least the source rank; every aligned source extent equals the target extent or is the integer 1 |
-| Static type | Target value shape; free indices, domain, scalar type and argument spaces of `value` |
+| Static type | Target value shape; free indices, domain, scalar space and argument spaces of `value` |
 | Raises | `ValueError` for an invalid extent, lower target rank or incompatible aligned extents |
 
 | Case | Meaning |
@@ -989,7 +1081,7 @@ J = tensor((tensor((one,)), tensor((one,))))
 | Raises | `ValueError` if a requirement fails |
 
 The empty determinant, of shape `(0, 0)`, has value 1.
-Domain, free indices and scalar type follow the operand.
+Domain, free indices and scalar space follow the operand.
 
 The node remains in the core normal form. The compiler chooses its evaluation,
 such as an explicit formula for a small matrix or a factorisation. The

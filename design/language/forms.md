@@ -9,15 +9,20 @@ the same type, such as scalar finite-element spaces of different degrees.
 | `AbstractFunctionSpace` |                                                                                                                                                       |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Extends                 | `Base` |
-| Provides                | `domain`, `value_shape`, `scalar_type`, and `argument_spaces`, described below |
+| Provides                | `domain`, `codomain` and `argument_spaces`, described below |
 | Defined by              | Library subclasses and the core space constructions below |
 
 | Property | Meaning |
 | -------- | ------- |
 | `domain` | Where the space's fields are defined: a topology, a spatial domain, an ordered tuple of such factors, or `None` for values with no spatial argument. |
-| `value_shape` | Array shape of a function's output, with `()` for a scalar. |
-| `scalar_type` | Real or complex arithmetic for the function's expression representation; also specifies the scalars over which the space is linear. |
+| `codomain` | The numerical [codomain](expressions.md#codomain) of a member of the space. |
 | `argument_spaces` | `()` for fields and constants, which take no function inputs. Spaces of maps specify input spaces; see [`DualSpace`](#dualspace). |
+
+As for expressions, `V.value_shape` is `V.codomain.value_shape`.
+The field over which `V` is linear is `V.codomain.scalar_space`.
+For `u = function(V, "u")`, `u.space == V` and `u.codomain == V.codomain`.
+For example, if `V = symmetric(M)`, then `u.codomain == M`. The space `V`
+records the symmetry constraint and the independent coefficients.
 
 The surrounding package defines continuity and how local representations
 refer to the same field; these associations are external to the core.
@@ -57,7 +62,7 @@ the first two factors gives the grouped domain `((A, B), C)`.
 | ------------------------------- | - |
 | Extends | `AbstractFunctionSpace` |
 | Takes | An ordered tuple of at least two function spaces |
-| Properties | Concatenate the factors' value shapes and argument slots in order. The scalar type is complex if any factor is complex. |
+| Properties | Concatenate the factors' value shapes and argument slots in order. The scalar space is complex if any factor is complex. |
 | Domain | Collect the spatial factor domains in order. With two or more, return their tuple. With one, return that domain. With zero, return `None`. |
 
 | Free function | Overload | Takes | Returns |
@@ -79,13 +84,15 @@ spatial coordinate.
 
 ### Spaces of constants
 
-The core [Euclidean space](topology.md#euclideanspace) provides real or complex
-scalars, vectors and tensors. For example, `function(euclidean_space(), "k")` declares
-a real scalar parameter.
+The [scalar and array spaces](expressions.md#codomain) provide constants.
+For example, `function(real_space(), "k")` declares a real scalar parameter
+and `function(array_space(complex_space(), (2,)), "v")` a complex vector.
 
-A space of domain-independent constants has `domain is None` and
-`argument_spaces == ()`. Each function represents a single array with the space's value
-shape and scalar type.
+A constant space has `domain is None` and `argument_spaces == ()`.
+For `RealSpace`, `ComplexSpace` and `ArraySpace`, the coefficient shape
+equals the value shape. The method `component_index(component)` gives the
+row-major position of an entry, zero for a scalar. The method
+`independent_components()` enumerates the entries in that order.
 
 A constant unknown, such as a Lagrange multiplier, needs a space because form
 arguments come from spaces. Constant data needs none: a literal or kernel-input
@@ -93,7 +100,7 @@ array with no domain is already a constant.
 
 ### `SymmetricSpace`
 
-For a real matrix space `M = euclidean_space((n, n))`, `symmetric(M)` declares
+For a real matrix space `M = array_space(real_space(), (n, n))`, `symmetric(M)` declares
 the subspace of matrices equal to their transpose. Its members have value shape
 `(n, n)` and the space has dimension `n * (n + 1) // 2`.
 Its independent coefficients have shape `(dimension,)` and follow the lower
@@ -104,19 +111,19 @@ entries in coefficient order. For example, `component_index((0, 1))` and
 | `SymmetricSpace(space)` | |
 | ----------------------- | - |
 | Extends | `AbstractFunctionSpace` |
-| Takes | `space: EuclideanSpace` with square matrix value shape |
-| Properties | `value_shape`, `scalar_type`, `domain` and `argument_spaces` agree with `space` |
+| Takes | `space: ArraySpace` with square matrix value shape |
+| Properties | `codomain` is `space`. The domain and argument spaces agree with those of `space`. |
 | Raises | `TypeError` for another kind of space, or `ValueError` for a shape other than a square matrix |
 
 | Free function | Overload | Takes | Returns |
 | ------------- | -------- | ----- | ------- |
-| `symmetric(space)` | | `space: EuclideanSpace \| SymmetricSpace` | `space` for a `SymmetricSpace`, otherwise `SymmetricSpace(space)` |
+| `symmetric(space)` | | `space: ArraySpace \| SymmetricSpace` | `space` for a `SymmetricSpace`, otherwise `SymmetricSpace(space)` |
 
 For example, the following expression differentiates the determinant with
 respect to a symmetric matrix parameter in a symmetric direction.
 
 ```python
-M = symmetric(euclidean_space((2, 2)))
+M = symmetric(array_space(real_space(), (2, 2)))
 S = function(M, "S")
 H = function(M, "H")
 d = directional_derivative(determinant(S), S, H)
@@ -136,7 +143,7 @@ A mixed problem needs no mixed space: a [form](#form) argument may be a
 ### Examples
 
 The examples use a topology `T` of `ReferenceSimplex(2)` cells and the mesh
-`D = create_mesh(x, euclidean_space((2,)))`, so $k = n = 2$.
+`D = create_mesh(x, euclidean_space(2))`, so $k = n = 2$.
 
 - The Lagrange space of polynomial degree 1 on `T` has the value shape `()`.
 - The Nédélec and the Raviart–Thomas spaces on `T` both have the value shape
@@ -162,12 +169,12 @@ identifies shared DOFs and supplies orientation transformations.
 | Takes | `reference_space: AbstractFunctionSpace`, `mesh: Mesh`, `law: TransformationLaw` |
 | Requires | The reference space is on `mesh.topology`, takes no function inputs, and each mapped trailing axis has extent `mesh.dimension` |
 | Properties | `reference_space`, `mesh`, `law` |
-| Static type | Domain `mesh`, the reference scalar type and empty argument spaces. Each mapped value axis has ambient extent. |
+| Static type | Domain `mesh`, the reference scalar space and empty argument spaces. Each mapped value axis has ambient extent. |
 
 Library-defined function spaces may implement the `MappedFunctionSpace` protocol.
 For a space `V`, its `domain` is the physical mesh $D$, its `reference_space`
 is a function space on `D.topology`, and its `law` transforms reference values
-to physical values. The physical shape, scalar type and argument spaces obey
+to physical values. The physical shape, scalar space and argument spaces obey
 the same rules as for `MappedSpace`. Kernels read coefficients in the reference
 space’s layout. Two physical spaces may share that reference space and still
 identify distinct form arguments.
@@ -191,7 +198,7 @@ A form may bind it as an argument or leave it as a free parameter.
 | Extends              | `AbstractExpression` |
 | Takes                | `space: AbstractFunctionSpace`, `label: str \| tuple` |
 | Properties | `space`, the function space supplying its type and evaluation rules, and `label`, the identifier distinguishing functions in that space; labels follow the rules of an [`Index`](expressions.md#index) |
-| Static type          | The value shape, scalar type and argument spaces of `space`, the domain of `space`, and no free indices |
+| Static type          | The codomain, argument spaces and domain of `space`, and no free indices |
 
 | Free function | Overload | Takes | Returns |
 | ------------- | -------- | ----- | ------- |
@@ -200,7 +207,7 @@ A form may bind it as an argument or leave it as a free parameter.
 For a single space, `function(space, label)` returns `Function(space, label)`.
 For a [product of spaces](#argument-spaces), it returns a tuple of functions
 with the same nesting. Each tuple must have at least two members and all
-leaves must share one scalar type. Otherwise `function` raises `ValueError`.
+leaves must share one scalar space. Otherwise `function` raises `ValueError`.
 
 Each leaf at path `p`, a tuple of zero-based positions from the root, has
 label `("uflx.function", label, p)`. For example, in
@@ -245,7 +252,7 @@ function inputs.
 Each slot describes one argument. Write `Argument[T]` for either a leaf of type
 `T` or an ordered tuple of at least two such arguments, recursively. An argument
 space is an `Argument[AbstractFunctionSpace]`. All leaf spaces of a product
-share one scalar type. Separate slots may have different scalar types.
+share one scalar space. Separate slots may have different scalar spaces.
 
 For example, a velocity–pressure state and a control can vary together in the
 single slot `((v, q), h)`. Its space is `((V, Q), M)`. Applying the form supplies
@@ -285,9 +292,9 @@ in another, or occur nonlinearly as a free parameter.
 | Free function                 | `form(expression, arguments)`                                                                                                                                                                      |
 | Takes                         | `expression: AbstractExpression`, `arguments: tuple[Argument[Function \| Conjugate], ...]` |
 | Properties | `expression`, the body of the form, and `arguments`, the ordered binding declarations described below |
-| Requires                      | Every function in `arguments` distinct; each tuple entry has one scalar type; no bound function occurs free in the output domain or in any resulting argument space, including inherited slots |
+| Requires                      | Every function in `arguments` distinct; each tuple entry has one scalar space; no bound function occurs free in the output domain or in any resulting argument space, including inherited slots |
 | Static type                   | That of the expression, with the argument spaces of the expression followed by the space `V` of each entry `v`, `conjugate_space(V)` of each entry `conjugate(v)`, or the `tuple` of the spaces of the members of a `tuple` entry, in order |
-| Raises                        | `ValueError` for a conjugated expression that is not a function, a repeated function, a tuple with fewer than two members or mixed scalar types, or a bound function occurring free in the output domain or an argument space |
+| Raises                        | `ValueError` for a conjugated expression that is not a function, a repeated function, a tuple with fewer than two members or mixed scalar spaces, or a bound function occurring free in the output domain or an argument space |
 
 Each entry of `arguments` declares one new argument slot:
 
@@ -304,7 +311,7 @@ antilinearity in `v`. They give the same argument space only when the space
 has trivial conjugation.
 A `tuple` entry declares joint linearity over its members' common scalar
 type, so a term may depend on only one member. A real argument may have a
-complex-valued output; linearity uses the argument space's scalar type.
+complex-valued output; linearity is over the field of the argument space.
 The user guarantees the declared linearity. Construction checks structural
 requirements; an optional [linearity check](#checking-linearity) may help
 diagnose mistakes.
@@ -427,8 +434,8 @@ The spaces remain distinct even if they contain the same values:
 $v\mapsto\bar v$ is antilinear over complex scalars. Over real scalars
 it is linear, but can still change values and input signatures.
 
-Conjugation is *trivial* for a space when its `scalar_type`
-is real and conjugation is trivial for every space in its `argument_spaces`,
+Conjugation is *trivial* for a space when `space.codomain.scalar_space == real_space()`
+and conjugation is trivial for every space in its `argument_spaces`,
 recursively through tuples. Ordinary real-valued field and constant spaces
 satisfy this condition.
 
@@ -439,7 +446,7 @@ satisfy this condition.
 | Takes               | `space: AbstractFunctionSpace` |
 | Returns             | `space.space` for a `ConjugateSpace`, `space` when conjugation is trivial as defined above, and `ConjugateSpace(space)` otherwise |
 | Properties | `space`, the original function space; it must not itself be a `ConjugateSpace` or have trivial conjugation |
-| Derived             | `domain`, `value_shape` and `scalar_type`, those of `space`; `argument_spaces`, those of `space` with each space conjugated, member by member for a `tuple` |
+| Derived             | `domain` and `codomain`, those of `space`; `argument_spaces`, those of `space` with each space conjugated, member by member for a `tuple` |
 | Raises | The node constructor raises `ValueError` for a space with trivial conjugation or a `ConjugateSpace`; the factory handles these cases as stated above |
 
 Conjugating twice returns the original space (see
@@ -451,7 +458,7 @@ preserving these canonical forms.
 ### `DualSpace`
 
 `DualSpace(space)` describes bounded antilinear functionals: maps that take a
-member of `space` and return a scalar of its scalar type. Over real scalars,
+member of `space` and return a scalar in the same field. Over real scalars,
 these are real-valued linear functionals. `space` may also be a tuple of spaces,
 representing one product-space argument.
 
@@ -469,8 +476,8 @@ double dual by the canonical map defined
 | -------------- | - |
 | Extends | `AbstractFunctionSpace` |
 | Takes | `space: Argument[AbstractFunctionSpace]` |
-| Properties | `space`, the space on whose members the functionals act, or a product of spaces with the same scalar type; a single space must not be a `DualSpace` |
-| Derived | `domain`, `value_shape`, `scalar_type` and `argument_spaces`, below |
+| Properties | `space`, the space on whose members the functionals act, or a product of spaces with the same scalar space; a single space must not be a `DualSpace` |
+| Derived | `domain`, `codomain` and `argument_spaces`, below |
 | Raises | `ValueError` for a `DualSpace` or an invalid tuple |
 
 | Free function | Overload | Takes | Returns |
@@ -482,8 +489,7 @@ The derived properties describe a function in the dual space:
 | Property | Meaning |
 | -------- | ------- |
 | `domain` | `None`; a functional has no spatial argument. |
-| `value_shape` | `()`; applying a functional produces a scalar. |
-| `scalar_type` | That of `space`, shared by all member spaces when it is a tuple. |
+| `codomain` | The scalar space of `space`, shared by all members of a tuple. |
 | `argument_spaces` | One slot: `space` over real scalars; its conjugate over complex scalars, member by member for a tuple. |
 
 The descriptions below write `S` for `space`.
@@ -510,7 +516,7 @@ are not identified structurally.
 For `l` with space `DualSpace(S)` and `w` in $S$, the pairing is
 `apply(l, (conjugate(w),))`: the argument space of `l` is conjugated, and
 [applications](#apply) are linear in their arguments.
-When $S$ has real scalar type, use `apply(l, (w,))` instead.
+When $S$ is real, use `apply(l, (w,))` instead.
 The library supplying `l` evaluates the pairing.
 
 #### The double dual
@@ -537,7 +543,7 @@ argument spaces or make it a pointwise field expression.
 #### Examples
 
 Let `v` and `q` be fields in ordinary real or complex spaces `V` and `Q`
-with the same scalar type.
+with the same scalar space.
 A function in a dual space pairs with a conjugated argument:
 
 ```python
@@ -579,7 +585,7 @@ is linear in `l` and antilinear in `v`.
 
 More generally, a library may provide `matrix_space(V, U)` with argument
 spaces `(conjugate_space(V), U)`, no domain, scalar value shape, and the
-common scalar type of `V` and `U`. For fields `u` in `U` and `v` in `V`:
+common scalar space of `V` and `U`. For fields `u` in `U` and `v` in `V`:
 
 ```python
 A = function(matrix_space(V, U), "A")
@@ -621,14 +627,14 @@ declares bound functions; `Apply.arguments` stores the values supplied to them.
 | Properties | `form`, the multilinear expression to evaluate, and `arguments`, the ordered tuple of supplied values |
 | Requires | `len(arguments) == len(form.argument_spaces) > 0`; each supplied value admissible for the corresponding space below |
 | Returns | `form` for `apply(form, ())` when `form.argument_spaces == ()`, otherwise `Apply(form, arguments)` |
-| Static type | The value shape, scalar type and domain of `form`; no argument spaces; the free indices of `form` followed by those of all supplied values, each `Index` taken once |
+| Static type | The codomain and domain of `form`; no argument spaces; the free indices of `form` followed by those of all supplied values, each `Index` taken once |
 | Raises | `ValueError` for an incorrect argument count, inadmissible value or conflicting free-index extents |
 
 #### Admissible argument values
 
 | Argument space | Admissible value |
 | -------------- | ------------------- |
-| A space `space` | Same value shape and argument spaces as a function in `space`; scalar type `space.scalar_type` or real; domain `space.domain` or no domain |
+| A space `space` | Same value shape and argument spaces as a function in `space`; entries in `space.codomain.scalar_space` or `real_space()`; domain `space.domain` or no domain |
 | `ConjugateSpace(space)` | The conjugate type of an admissible value for `space`, including argument spaces; supplies the conjugated function value |
 | Product of spaces | A tuple with the same grouping at every level and an admissible value for each leaf space |
 
@@ -738,7 +744,7 @@ in `form(u * w, (u,))` gives `a * w` with the original coefficient `w`.
 Conjugation and promotion follow `Apply`. An empty mapping returns `form`;
 supplying every outer entry returns the body, including any inherited slots.
 
-The result keeps `form`'s value shape, scalar type and domain. Its slots are the
+The result keeps `form`'s codomain and domain. Its slots are the
 inherited slots followed by retained entries. Combine the free indices of `form`
 and all supplied values, requiring matching extents. Complete the body's type
 before rebuilding the binder, retaining indices even from unused values.

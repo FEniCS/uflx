@@ -9,8 +9,7 @@ LLM-generated-content designation; the centroid example was also LLM-proposed.
 The examples use the finite element library's `function_space(domain, element)`. A topology
 or reference cell gives a reference space, and a mesh gives a physical space.
 Use `V.on_cell(mesh[i])` to bind a reference space to a particular cell. For the reference spaces supplied in these examples,
-`V.element` denotes the element description, including its value shape and
-scalar type. The library selects the cell evaluation rule from this description.
+`V.element` denotes the element description, including its codomain. The library selects the cell evaluation rule from this description.
 
 The examples use the library overload `transformation_law(V)` to obtain a
 law for a supported space. It derives the law from the space's definition
@@ -203,7 +202,7 @@ def simplex_vertices(n: int) -> AbstractExpression:
     if n < 0:
         raise ValueError("Dimension must be non-negative.")
     if n == 0:
-        return Zero((1, 0), (), (), real)
+        return Zero(array_space(real_space(), (1, 0)), (), ())
     return tensor(
         tuple(
             tensor(tuple(Integer(1 if k == v - 1 else 0) for k in range(n))) for v in range(n + 1)
@@ -230,7 +229,7 @@ reference-inclusion constructors read it (see [Reference inclusions](#reference-
 of `Simplex(2)` cells has no reference cells. `ReferenceSimplex(2)` and
 `UnitSimplex(2)` are the same set but different coordinate domains, so an
 expression on one is not an expression on the other. Likewise,
-`ReferenceSimplex(0)` and `euclidean_space((0,))` are different coordinate domains.
+`ReferenceSimplex(0)` and `euclidean_space(0)` are different coordinate domains.
 
 ## Implementation of the FEniCS layer
 

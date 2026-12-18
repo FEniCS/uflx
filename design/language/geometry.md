@@ -53,7 +53,7 @@ Using the library's `Lagrange` space, the declarations are:
 ```python
 coordinate_space = Lagrange(square_topology, 1, (2,))
 coordinates = function(coordinate_space, "coordinates")
-physical_mesh = create_mesh(coordinates, euclidean_space((2,)))
+physical_mesh = create_mesh(coordinates, euclidean_space(2))
 ```
 
 - `physical_mesh.topology` is `square_topology`, with two triangle slots. `physical_mesh[0]`
@@ -123,10 +123,10 @@ For a domain $P$ of dimension $k$ in $n$ ambient dimensions:
 
 #### Examples
 
-Start with a scalar expression on `euclidean_space((3,))`:
+Start with a scalar expression on `euclidean_space(3)`:
 
 ```python
-coordinate_domain = euclidean_space((3,))
+coordinate_domain = euclidean_space(3)
 coordinates = coordinate(coordinate_domain)
 x, y, z = coordinates[0], coordinates[1], coordinates[2]
 u = x * y * z
@@ -138,7 +138,7 @@ u = x * y * z
 | `gradient(gradient(u, coordinate_domain), coordinate_domain)`           | `(3, 3)`    | The Hessian of `u`                            |
 | `gradient(coordinates, coordinate_domain)`                        | `(3, 3)`    | The identity matrix, after evaluation         |
 
-For a scalar field `u` on a surface mesh `surface_mesh` in `euclidean_space((3,))`,
+For a scalar field `u` on a surface mesh `surface_mesh` in `euclidean_space(3)`,
 `gradient(u, surface_mesh)` has shape `(3,)`.
 `gradient(coordinate(surface_mesh), surface_mesh)` is a `(3, 3)` matrix that
 orthogonally projects ambient vectors onto the surface's tangent plane.
@@ -321,7 +321,7 @@ trace = pull_back(u, edge)  # Value (1 - t) * t on reference_interval.
 ```
 
 The map's target must match the field's domain: this `edge` reads fields on
-`reference_triangle`. A map into `euclidean_space((2,))` would instead read fields on that space.
+`reference_triangle`. A map into `euclidean_space(2)` would instead read fields on that space.
 
 ### Integration through a map
 
@@ -355,10 +355,10 @@ Integration preserves free indices in the field and the map. An explicit
 
 Let `u` be a field on `reference_cell` and `reference_position` a supplied
 vector of reference coordinates. Point evaluation maps the single point of
-`euclidean_space((0,))` to that position:
+`euclidean_space(0)` to that position:
 
 ```python
-point_domain = euclidean_space((0,))
+point_domain = euclidean_space(0)
 point_map = domain_map(point_domain, reference_position, reference_cell)
 value = integral(pull_back(u, point_map), point_domain)
 ```
@@ -376,7 +376,7 @@ the free sample index. With a fixed or runtime table of reference coordinates:
 
 ```python
 q = index("q")
-xq = domain_map(euclidean_space((0,)), coordinates[q], I)
+xq = domain_map(euclidean_space(0), coordinates[q], I)
 values = evaluate_at_points(f, xq)
 moment = weighted_sum(values, weights, q)
 ```
@@ -406,7 +406,7 @@ The free index `i` in `points[i]` makes `domain_map` describe a family of
 point maps, one for each quadrature point:
 
 ```python
-point_domain = euclidean_space((0,))
+point_domain = euclidean_space(0)
 i = index("i")
 point_maps = domain_map(point_domain, points[i], reference_cell)
 values = integral(pull_back(reference_integrand, point_maps), point_domain)
@@ -488,7 +488,7 @@ Lowering reads the reference components of a field using its mapped space.
 | Extends | `AbstractExpression` |
 | Takes | `expression: AbstractExpression`, `space` implementing the [mapped function space protocol](forms.md#mappedspace) |
 | Requires | The expression has the physical value shape of the space and has its mesh domain or no domain |
-| Static type | Domain `space.domain.topology`, value shape of `space.reference_space`, scalar type, free indices and argument spaces of the expression |
+| Static type | Domain `space.domain.topology`, value shape of `space.reference_space`, scalar space, free indices and argument spaces of the expression |
 
 For a function declared in this space, evaluation reads its reference DOFs.
 If an action replaces the bound function with another expression, cell
@@ -645,7 +645,7 @@ perpendicular to a surface in $R^3$ is supplied this way (see
 | Free function | `conormal(side_map, *reference_conormals)` |
 | Requires | A mesh parent; codimension one; one real conormal per source slot, without arguments or free indices |
 | Static type | Vector of the parent's ambient dimension, on `side_map.source`; no free indices or argument spaces |
-| Raises | `ValueError` for an invalid count, shape, domain, scalar type or free indices |
+| Raises | `ValueError` for an invalid count, shape, domain, scalar space or free indices |
 
 For entry `(cell, A_i)`, let `K_j = cell.source`.
 Conormal $\hat m_i$ has shape `(K_j.dimension,)` and
@@ -729,7 +729,7 @@ $$
 with $\varepsilon$ real. `variable` is bound only in `expression`.
 For a tuple variable, all leaf functions vary simultaneously. The variable,
 point and direction have the same [argument structure](forms.md#argument-spaces)
-at every level. Variables in different leaf spaces may have different scalar types.
+at every level. Variables in different leaf spaces may have different scalar spaces.
 
 | `DirectionalDerivative(expression, variable, point, direction)` |                                                                                                       |
 | -------------------------------- | ----------------------------------------------------------------------------------------------------- |
@@ -737,7 +737,7 @@ at every level. Variables in different leaf spaces may have different scalar typ
 | Takes                            | `expression: AbstractExpression`, `variable: Argument[Function]`, `point, direction: Argument[AbstractExpression]` |
 | Properties | `expression`, the body to differentiate; `variable`, the function or tuple of functions bound in that body; `point`, their evaluation values; and `direction`, their perturbations |
 | Requires                         | `variable` is an argument of distinct functions; at each leaf, `point` and `direction` admissible values for the space of `variable` as in [argument admissibility](forms.md#admissible-argument-values); variable spaces independent of all variable members |
-| Static type                      | The value shape of `expression`, the free indices of `expression` followed by those of the members of `point` and `direction`, each `Index` taken once, and the argument spaces and the scalar type of `expression` |
+| Static type                      | The value shape of `expression`, the free indices of `expression` followed by those of the members of `point` and `direction`, each `Index` taken once, and the argument spaces and the scalar space of `expression` |
 | Raises                           | `ValueError` if another requirement fails |
 
 | Free function | Overload | Takes | Returns |

@@ -18,7 +18,7 @@ The core supports five kinds of extension:
 - [Language extensions](#language-extensions), such as [external operators](#external-operators).
 
 A property that the rules of the core depend on is part of the core, not an
-extension. For example, the scalar type is part of the core, because
+extension. For example, the scalar space is part of the core, because
 `Absolute` is real for a complex operand. Adding such a property changes the
 core.
 
@@ -100,7 +100,7 @@ defines $f$ and its derivative actions. An operand may be a whole field.
 | Takes | `operation: Base`, `operands: tuple[AbstractExpression, ...]` |
 | Properties | `operation`, the library's identifier for the mathematical operation, and `operands`, its ordered value operands including repetitions |
 | Requires | `operation` is a non-expression library object. The operands match its signature. |
-| Static type | The value shape, scalar type and domain specified by `operation` for these operands. Argument spaces are `()`. Free indices follow the [usual operand order and extent checks](expressions.md#free-indices). |
+| Static type | The codomain and domain specified by `operation` for these operands. Argument spaces are `()`. Free indices follow the [usual operand order and extent checks](expressions.md#free-indices). |
 | Raises | `ValueError` for an inadmissible operand signature or conflicting index extents |
 
 The operation and its construction dependencies obey the [base object rules](rules.md#the-base-object-base).
@@ -249,9 +249,9 @@ library. A pass that meets a node class of a language extension also has a
 table for that class before the table of the core, such as the lowering table
 (see [Rule tables](#rule-tables)).
 
-For example, a units library assigns metres to `X = coordinate(euclidean_space((2,)))`
+For example, a units library assigns metres to `X = coordinate(euclidean_space(2))`
 and treats unlisted terminals as dimensionless. Its pass derives square
-metres for `X[0] * X[1]`, a dimensionless value for `gradient(X[0], euclidean_space((2,)))`,
+metres for `X[0] * X[1]`, a dimensionless value for `gradient(X[0], euclidean_space(2))`,
 and an error for `X[0] + X[0] * X[1]`. The library calls the pass when needed.
 
 ### New operations
@@ -287,8 +287,8 @@ sampling rule to `f`.
 | `interpolate(f, V)` | |
 | ------------------- | --- |
 | Takes | `f: AbstractExpression`, `V: AbstractFunctionSpace` |
-| Requires | `V` a finite element space on a reference cell or a physical mesh, `f` with that domain or no domain and the value shape and scalar type of `V`, both with argument spaces `()`, and `f` defined at every sampling point |
-| Static type | The domain, value shape and scalar type of `V`, the free indices of `f`, and argument spaces `()` |
+| Requires | `V` a finite element space on a reference cell or a physical mesh, `f` with that domain or no domain and the codomain of `V`, both with argument spaces `()`, and `f` defined at every sampling point |
+| Static type | The domain, codomain of `V`, the free indices of `f`, and argument spaces `()` |
 
 The library of `V` defines each degree of freedom as a weighted combination
 of [point evaluations](geometry.md#evaluation-at-points), including any quadrature for
