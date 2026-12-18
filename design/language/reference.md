@@ -67,7 +67,7 @@ Extend `AbstractFunctionSpace`:
 
 Extend `Base`:
 
-[`BooleanSpace`](expressions.md#codomain), [`ArrayCodomain`](expressions.md#vector-and-tensor-spaces), [`Index`](expressions.md#index).
+[`BooleanSpace`](expressions.md#codomain), [`Index`](expressions.md#index).
 
 ### Boolean values and selection
 
@@ -183,14 +183,14 @@ Extend `AbstractFunctionSpace`:
 <!-- generated: free-functions, run design/appendices.py to update -->
 ### Expressions and static type
 
-| Function                                                                           | Overload | Takes                                                                                      | Returns                                                                                                               |
-| ---------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| [`real_space()`](expressions.md#codomain)                                          |          | No arguments                                                                               | `RealSpace`                                                                                                           |
-| [`complex_space()`](expressions.md#codomain)                                       |          | No arguments                                                                               | `ComplexSpace`                                                                                                        |
-| [`boolean_space()`](expressions.md#codomain)                                       |          | No arguments                                                                               | `BooleanSpace`                                                                                                        |
-| [`vector_space(scalar_space, dimension)`](expressions.md#vector-and-tensor-spaces) |          | `scalar_space: RealSpace \| ComplexSpace`, `dimension: int`                                | `VectorSpace`                                                                                                         |
-| [`tensor_space(S, shape)`](expressions.md#vector-and-tensor-spaces)                |          | `S: RealSpace \| ComplexSpace \| BooleanSpace`, `shape: tuple[int \| AbstractExtent, ...]` | `S` for `()`, a vector space or tensor product for fixed numerical shapes of positive rank, otherwise `ArrayCodomain` |
-| [`index(label)`](expressions.md#index)                                             |          | `label: str \| tuple`                                                                      | `Index`                                                                                                               |
+| Function                                                                           | Overload | Takes                                                                                      | Returns                                                                                                                        |
+| ---------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| [`real_space()`](expressions.md#codomain)                                          |          | No arguments                                                                               | `RealSpace`                                                                                                                    |
+| [`complex_space()`](expressions.md#codomain)                                       |          | No arguments                                                                               | `ComplexSpace`                                                                                                                 |
+| [`boolean_space(shape)`](expressions.md#codomain)                                  |          | `shape: tuple[int \| AbstractExtent, ...]`, default `()` in the free function              | `BooleanSpace`                                                                                                                 |
+| [`vector_space(scalar_space, dimension)`](expressions.md#vector-and-tensor-spaces) |          | `scalar_space: RealSpace \| ComplexSpace`, `dimension: int \| AbstractExtent`              | `VectorSpace`                                                                                                                  |
+| [`tensor_space(S, shape)`](expressions.md#vector-and-tensor-spaces)                |          | `S: RealSpace \| ComplexSpace \| BooleanSpace`, `shape: tuple[int \| AbstractExtent, ...]` | For numerical `S`, the scalar, vector or tensor product given by the rank. For `S == boolean_space()`, `boolean_space(shape)`. |
+| [`index(label)`](expressions.md#index)                                             |          | `label: str \| tuple`                                                                      | `Index`                                                                                                                        |
 
 ### Boolean values and selection
 
@@ -402,9 +402,9 @@ Counts of the core, from the sections.
 <!-- generated: summary, run design/appendices.py to update -->
 | Quantity                        | Count |
 | ------------------------------- | ----- |
-| Classes                         | 62    |
+| Classes                         | 61    |
 | Abstract classes                | 8     |
-| Concrete classes                | 54    |
+| Concrete classes                | 53    |
 | Expression node classes         | 37    |
 | Free functions                  | 59    |
 | Free functions with an overload | 9     |

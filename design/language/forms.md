@@ -72,9 +72,13 @@ the first two factors gives the grouped domain `((A, B), C)`.
 The product's codomain depends only on the concatenated shape and the
 common field. Use the complex field if any factor is complex, extending
 real values to complex values, and the real field otherwise. A flat product
-of `VectorSpace` factors over one field is its own codomain. It exposes
-`scalar_space` equal to that field and `dimension` equal to the product of
-the dimensions. In every other case the codomain is
+of `VectorSpace` factors over one field is its own codomain. Its `scalar_space`
+is that field. Its `value_shape` retains each factor's dimension, including
+symbolic extents. If all extents are integers, `dimension` is their product.
+Otherwise `dimension` is `None` because the core has no arithmetic on
+[symbolic extents](expressions.md#extents).
+
+For other products the codomain is
 [`tensor_space`](expressions.md#vector-and-tensor-spaces) applied to the
 common field and concatenated shape. This rule preserves grouping in the
 function space while giving each output shape a unique representation.
@@ -118,10 +122,13 @@ and `function(vector_space(complex_space(), 2), "v")` a complex vector.
 
 A constant space has `domain is None` and `argument_spaces == ()`.
 For numerical scalar and vector spaces and flat tensor products of vector spaces
-over one field, the coefficient shape equals the value shape. The basis
-consists of the unit tensors in row-major order. The method
+over one field, the coefficient shape equals the value shape, including
+any symbolic extents. With integer extents the basis consists of the
+unit tensors in row-major order. The method
 `component_index(component)` gives the row-major position of an entry, zero for a scalar. The method
 `independent_components()` enumerates the entries in that order.
+Both methods require integer extents and raise `ValueError` if any extent
+is symbolic. Evaluation uses the supplied extents for the same ordering.
 
 A constant unknown, such as a Lagrange multiplier, needs a space because form
 arguments come from spaces. Constant data needs none: a literal or kernel-input
@@ -129,7 +136,7 @@ array with no domain is already a constant.
 
 ### `SymmetricSpace`
 
-For `M = tensor_space(F, (n, n))` over either field, `symmetric(M)`
+For `M = tensor_space(F, (n, n))` with integer `n` over either field, `symmetric(M)`
 declares the subspace of matrices equal to their transpose. Over the
 complex field this means $A^T = A$, with no conjugation.
 Its members have value shape
@@ -142,9 +149,9 @@ entries in coefficient order. For example, `component_index((0, 1))` and
 | `SymmetricSpace(space)` | |
 | ----------------------- | - |
 | Extends | `AbstractFunctionSpace` |
-| Takes | `space: TensorProductSpace` with two identical `VectorSpace` factors |
+| Takes | `space: TensorProductSpace` with two identical `VectorSpace` factors of integer dimension |
 | Properties | `codomain` is `space`. The domain and argument spaces agree with those of `space`. |
-| Raises | `TypeError` for another kind of space or non-vector factors. `ValueError` for a product other than two equal factors. |
+| Raises | `TypeError` for another kind of space or non-vector factors. `ValueError` for a symbolic dimension or a product other than two equal factors. |
 
 | Free function | Overload | Takes | Returns |
 | ------------- | -------- | ----- | ------- |

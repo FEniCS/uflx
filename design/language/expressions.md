@@ -37,16 +37,22 @@ also serve as [spaces of constants](forms.md#spaces-of-constants).
 | Takes | No arguments |
 | Properties | `codomain` and `scalar_space` are the space itself. Both `value_shape` and `coefficient_shape` are `()`, and `dimension` is 1 over the space's own field. |
 
-| `BooleanSpace()` | |
-| ---------------- | - |
+| `BooleanSpace(value_shape)` | |
+| --------------------------- | - |
 | Extends | `Base` |
-| Free function | `boolean_space()` |
-| Takes | No arguments |
-| Properties | `scalar_space` is the space itself and `value_shape` is `()`. |
+| Free function | `boolean_space(shape)` |
+| Takes | `shape: tuple[int \| AbstractExtent, ...]`, default `()` in the free function |
+| Properties | `value_shape` is the supplied shape and `scalar_space` is `boolean_space()` |
+| Raises | `TypeError` for a non-tuple shape or invalid extent, and `ValueError` for a negative extent |
 
-`BooleanSpace` is the two-element set of truth values. It cannot be used
-as a function space. Throughout this document, real, complex and Boolean
-refer to these three spaces. For example,
+`boolean_space()` is the two-element set of truth values.
+`boolean_space(shape)` is the set of Boolean arrays of that shape, with
+one truth value per index tuple. Neither supplies a field or a function
+space. For example, a predicate evaluated at `q` points can produce a
+value in `boolean_space((q,))`, even when `q` is symbolic.
+
+The following expressions illustrate how the codomain changes under
+complex arithmetic.
 
 ```python
 R = real_space()
@@ -85,13 +91,13 @@ M.dimension == 6
 | -------------------------------------- | - |
 | Extends | `AbstractFunctionSpace` |
 | Free function | `vector_space(scalar_space, dimension)` |
-| Takes | `scalar_space: RealSpace \| ComplexSpace`, `dimension: int` |
+| Takes | `scalar_space: RealSpace \| ComplexSpace`, `dimension: int \| AbstractExtent` |
 | Properties | `scalar_space` and `dimension` as supplied, `value_shape` equal to `(dimension,)` and `codomain` the space itself |
-| Raises | `TypeError` for another scalar space or a non-integer dimension, including a Boolean. `ValueError` for a negative dimension. |
+| Raises | `TypeError` for another scalar space or an invalid extent, including a Boolean. `ValueError` for a negative dimension. |
 
 The free function `tensor_space` constructs a codomain from a scalar space
 and a tuple of [extents](#extents). The number of axes is the rank.
-For a numerical field `F` and integer extents, the construction is
+For a numerical field `F`, the same rules apply to integer and symbolic extents.
 
 | Shape | Result |
 | ----- | ------ |
@@ -105,22 +111,31 @@ Thus `vector_space(F, 1)` differs from `F`, and a matrix of shape
 
 | Free function | Overload | Takes | Returns |
 | ------------- | -------- | ----- | ------- |
-| `tensor_space(S, shape)` | | `S: RealSpace \| ComplexSpace \| BooleanSpace`, `shape: tuple[int \| AbstractExtent, ...]` | `S` for `()`, a vector space or tensor product for fixed numerical shapes of positive rank, otherwise `ArrayCodomain` |
+| `tensor_space(S, shape)` | | `S: RealSpace \| ComplexSpace \| BooleanSpace`, `shape: tuple[int \| AbstractExtent, ...]` | For numerical `S`, the scalar, vector or tensor product given by the rank. For `S == boolean_space()`, `boolean_space(shape)`. |
 
-Boolean arrays and arrays with symbolic extents also have a codomain.
-They require no vector space basis. For example, with a symbolic quadrature
-point count `q`, `tensor_space(R, (q, 2))` returns `ArrayCodomain(R, (q, 2))`.
+The first argument must be a scalar space. A shaped Boolean space is
+invalid here. The factory raises `TypeError` for an invalid scalar space,
+a non-tuple shape or an invalid extent, and `ValueError` for a negative
+extent.
 
-| `ArrayCodomain(scalar_space, value_shape)` | |
-| ------------------------------------------ | - |
-| Extends | `Base` |
-| Takes | A scalar space and a nonempty tuple of extents. Either the entries are Boolean or at least one extent is symbolic. |
-| Properties | `scalar_space` and `value_shape` as supplied |
-| Raises | `ValueError` for an empty shape or a fixed numerical shape |
+A symbolic extent describes a family of spaces. For example, let `q` be
+the number of quadrature points supplied at evaluation. The point
+coordinates, weights and a Boolean mask can share that extent.
 
-Both `tensor_space` and `ArrayCodomain` reject an invalid scalar space,
-a non-tuple shape or a malformed extent with `TypeError`, and a negative
-extent with `ValueError`.
+```python
+points = tensor_space(R, (q, 2))
+weights = vector_space(R, q)
+mask = broadcast_to(Boolean(True), (q,))
+
+points == tensor_product(weights, vector_space(R, 2))
+points.value_shape == (q, 2)
+mask.codomain == boolean_space((q,))
+mask[0].codomain == boolean_space()  # Evaluation requires q > 0.
+```
+
+Construction preserves `q` in each shape. It requires neither the number
+of entries nor an enumeration of basis vectors. If `q` is supplied as
+zero, the points, weights and mask all have zero entries.
 
 For every expression `e`, the following identities hold.
 
@@ -223,7 +238,8 @@ Boolean and numerical operands raises `ValueError`.
 
 Boolean expressions support `Tensor`, `BroadcastTo`, `Indexed`,
 `ComponentTensor`, `PullBack`, and the logic and selection operations below.
-They have argument spaces `()`. Arithmetic, `Zero`, `IndexSum`, numerical
+A Boolean expression `e` has codomain `boolean_space(e.value_shape)`
+and argument spaces `()`. Arithmetic, `Zero`, `IndexSum`, numerical
 tensor operations, complex operations, calculus and `Form` require numerical
 values; Boolean operands raise `ValueError`. Function spaces remain over
 real or complex scalars. A library may supply Boolean expression terminals.
