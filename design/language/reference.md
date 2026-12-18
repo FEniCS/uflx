@@ -63,7 +63,7 @@ classDiagram
 
 Extend `AbstractFunctionSpace`:
 
-[`RealSpace`](expressions.md#codomain), [`ComplexSpace`](expressions.md#codomain), [`VectorSpace`](expressions.md#vector-and-tensor-spaces).
+[`RealSpace`](expressions.md#codomain), [`ComplexSpace`](expressions.md#codomain).
 
 Extend `Base`:
 
@@ -183,14 +183,12 @@ Extend `AbstractFunctionSpace`:
 <!-- generated: free-functions, run design/appendices.py to update -->
 ### Expressions and static type
 
-| Function                                                                           | Overload | Takes                                                                                      | Returns                                                                                                                        |
-| ---------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| [`real_space()`](expressions.md#codomain)                                          |          | No arguments                                                                               | `RealSpace`                                                                                                                    |
-| [`complex_space()`](expressions.md#codomain)                                       |          | No arguments                                                                               | `ComplexSpace`                                                                                                                 |
-| [`boolean_space(shape)`](expressions.md#codomain)                                  |          | `shape: tuple[int \| AbstractExtent, ...]`, default `()` in the free function              | `BooleanSpace`                                                                                                                 |
-| [`vector_space(scalar_space, dimension)`](expressions.md#vector-and-tensor-spaces) |          | `scalar_space: RealSpace \| ComplexSpace`, `dimension: int \| AbstractExtent`              | `VectorSpace`                                                                                                                  |
-| [`tensor_space(S, shape)`](expressions.md#vector-and-tensor-spaces)                |          | `S: RealSpace \| ComplexSpace \| BooleanSpace`, `shape: tuple[int \| AbstractExtent, ...]` | For numerical `S`, the scalar, vector or tensor product given by the rank. For `S == boolean_space()`, `boolean_space(shape)`. |
-| [`index(label)`](expressions.md#index)                                             |          | `label: str \| tuple`                                                                      | `Index`                                                                                                                        |
+| Function                                          | Overload | Takes                                                                          | Returns        |
+| ------------------------------------------------- | -------- | ------------------------------------------------------------------------------ | -------------- |
+| [`real_space(shape)`](expressions.md#codomain)    |          | `shape: tuple[int \| AbstractExtent, ...]`, default `()` in the free functions | `RealSpace`    |
+| [`complex_space(shape)`](expressions.md#codomain) |          | `shape: tuple[int \| AbstractExtent, ...]`, default `()` in the free functions | `ComplexSpace` |
+| [`boolean_space(shape)`](expressions.md#codomain) |          | `shape: tuple[int \| AbstractExtent, ...]`, default `()` in the free function  | `BooleanSpace` |
+| [`index(label)`](expressions.md#index)            |          | `label: str \| tuple`                                                          | `Index`        |
 
 ### Boolean values and selection
 
@@ -297,10 +295,10 @@ Extend `AbstractFunctionSpace`:
 
 ### `AbstractFunctionSpace`
 
-| Function                                                              | Overload | Takes                                         | Returns                                                             |
-| --------------------------------------------------------------------- | -------- | --------------------------------------------- | ------------------------------------------------------------------- |
-| [`tensor_product(left, right, *others)`](forms.md#tensorproductspace) |          | Two or more function spaces                   | Their tensor product, with a library representation where available |
-| [`symmetric(space)`](forms.md#symmetricspace)                         |          | `space: TensorProductSpace \| SymmetricSpace` | `space` for a `SymmetricSpace`, otherwise `SymmetricSpace(space)`   |
+| Function                                                              | Overload | Takes                                                | Returns                                                                                                                   |
+| --------------------------------------------------------------------- | -------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| [`tensor_product(left, right, *others)`](forms.md#tensorproductspace) |          | Two or more function spaces                          | The codomain when all factors are instances of `RealSpace` or `ComplexSpace`, otherwise the product space described below |
+| [`symmetric(space)`](forms.md#symmetricspace)                         |          | `space: RealSpace \| ComplexSpace \| SymmetricSpace` | `space` for a `SymmetricSpace`, otherwise `SymmetricSpace(space)`                                                         |
 
 ### `Function`
 
@@ -402,10 +400,10 @@ Counts of the core, from the sections.
 <!-- generated: summary, run design/appendices.py to update -->
 | Quantity                        | Count |
 | ------------------------------- | ----- |
-| Classes                         | 61    |
+| Classes                         | 60    |
 | Abstract classes                | 8     |
-| Concrete classes                | 53    |
+| Concrete classes                | 52    |
 | Expression node classes         | 37    |
-| Free functions                  | 59    |
+| Free functions                  | 57    |
 | Free functions with an overload | 9     |
 <!-- end generated: summary -->

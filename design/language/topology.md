@@ -52,7 +52,7 @@ Examples:
 ### `EuclideanSpace`
 
 `euclidean_space(n)` is the real coordinate domain $\mathbb R^n$.
-Its coordinate expression has codomain `vector_space(real_space(), n)`.
+Its coordinate expression has codomain `real_space((n,))`.
 The point domain `euclidean_space(0)` has no coordinate axes.
 
 | `EuclideanSpace(dimension)` | |

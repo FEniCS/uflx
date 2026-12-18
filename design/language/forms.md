@@ -67,45 +67,40 @@ the first two factors gives the grouped domain `((A, B), C)`.
 
 | Free function | Overload | Takes | Returns |
 | ------------- | -------- | ----- | ------- |
-| `tensor_product(left, right, *others)` | | Two or more function spaces | Their tensor product, with a library representation where available |
+| `tensor_product(left, right, *others)` | | Two or more function spaces | The codomain when all factors are instances of `RealSpace` or `ComplexSpace`, otherwise the product space described below |
 
-The product's codomain depends only on the concatenated shape and the
-common field. Use the complex field if any factor is complex, extending
-real values to complex values, and the real field otherwise. A flat product
-of `VectorSpace` factors over one field is its own codomain. Its `scalar_space`
-is that field. Its `value_shape` retains each factor's dimension, including
-symbolic extents. If all extents are integers, `dimension` is their product.
-Otherwise `dimension` is `None` because the core has no arithmetic on
-[symbolic extents](expressions.md#extents).
+To obtain the codomain, concatenate the factors' value shapes in order.
+Use `complex_space(shape)` if any factor is complex and `real_space(shape)`
+otherwise. In a mixed product, extend real values to the complex field.
 
-For other products the codomain is
-[`tensor_space`](expressions.md#vector-and-tensor-spaces) applied to the
-common field and concatenated shape. This rule preserves grouping in the
-function space while giving each output shape a unique representation.
+When every factor is a `RealSpace` or `ComplexSpace`, `tensor_product` returns
+that codomain directly. This rule applies to any number of factors and
+preserves symbolic extents. A scalar contributes no axes.
 
 ```python
 R = real_space()
-V = vector_space(R, 2)
+V = real_space((2,))
 M = tensor_product(V, V)
-T = tensor_product(M, V)
 
-M.codomain == M
-T.codomain == tensor_product(V, V, V)
-tensor_product(R, V).codomain == V
-tensor_product(V, complex_space()).codomain == vector_space(complex_space(), 2)
+M == real_space((2, 2))
+tensor_product(R, V) == V
+tensor_product(V, complex_space()) == complex_space((2,))
+tensor_product(M, V) == tensor_product(V, V, V)
 ```
 
+All other products retain the information carried by their factors.
 For example, given a real scalar finite element space `P` on a mesh,
 `U = tensor_product(P, V)` has `U.domain == P.domain` and `U.codomain == V`.
 For `u = function(U, "u")`, each component `u[i]` takes values in `R`.
+Similarly, `tensor_product(symmetric(M), V)` retains the symmetry of its
+first factor, although its codomain is `real_space((2, 2, 2))`.
 
-For a binary product, the left space can supply a representation through
-`tensor_product_with(right)`. The default returns `None`, which selects
+For these products, a binary call lets the left space supply a representation
+through `tensor_product_with(right)`. The default returns `None`, which selects
 `TensorProductSpace`. A mapped space delegates to its reference space and
 applies its mesh and transformation law to a specialised result. Products of
 three or more factors retain their declared grouping. A specialised
 representation must preserve the domain, codomain and argument spaces.
-`VectorSpace` uses the default representation.
 
 Two scalar P1 spaces on intervals give four scalar basis functions on the
 square. A coefficient in this space has one coefficient per pair of basis
@@ -116,19 +111,22 @@ spatial coordinate.
 
 ### Spaces of constants
 
-The [scalar, vector and tensor spaces](expressions.md#codomain) provide constants.
+The [real and complex spaces](expressions.md#codomain) provide constants.
 For example, `function(real_space(), "k")` declares a real scalar parameter
-and `function(vector_space(complex_space(), 2), "v")` a complex vector.
+and `function(complex_space((2,)), "v")` a complex vector.
 
 A constant space has `domain is None` and `argument_spaces == ()`.
-For numerical scalar and vector spaces and flat tensor products of vector spaces
-over one field, the coefficient shape equals the value shape, including
-any symbolic extents. With integer extents the basis consists of the
-unit tensors in row-major order. The method
-`component_index(component)` gives the row-major position of an entry, zero for a scalar. The method
-`independent_components()` enumerates the entries in that order.
-Both methods require integer extents and raise `ValueError` if any extent
-is symbolic. Evaluation uses the supplied extents for the same ordering.
+For `RealSpace` and `ComplexSpace`, the coefficient shape equals the value
+shape, including any symbolic extents. For integer extents, `dimension`
+is their product, one for a scalar, and the basis consists of the unit
+tensors in row-major order. If any extent is symbolic, `dimension` is
+`None`. The shape still records each extent.
+
+The method `component_index(component)` gives the row-major position of
+an entry, zero for a scalar. The method `independent_components()`
+enumerates the entries in that order. Both methods require integer extents
+and raise `ValueError` if any extent is symbolic. Evaluation uses the
+supplied extents for the same ordering.
 
 A constant unknown, such as a Lagrange multiplier, needs a space because form
 arguments come from spaces. Constant data needs none: a literal or kernel-input
@@ -136,8 +134,8 @@ array with no domain is already a constant.
 
 ### `SymmetricSpace`
 
-For `M = tensor_space(F, (n, n))` with integer `n` over either field, `symmetric(M)`
-declares the subspace of matrices equal to their transpose. Over the
+For `M = real_space((n, n))` or `complex_space((n, n))` with integer `n`,
+`symmetric(M)` declares the subspace of matrices equal to their transpose. Over the
 complex field this means $A^T = A$, with no conjugation.
 Its members have value shape
 `(n, n)` and the space has dimension `n * (n + 1) // 2`.
@@ -149,20 +147,19 @@ entries in coefficient order. For example, `component_index((0, 1))` and
 | `SymmetricSpace(space)` | |
 | ----------------------- | - |
 | Extends | `AbstractFunctionSpace` |
-| Takes | `space: TensorProductSpace` with two identical `VectorSpace` factors of integer dimension |
+| Takes | `space: RealSpace \| ComplexSpace` with fixed square matrix shape |
 | Properties | `codomain` is `space`. The domain and argument spaces agree with those of `space`. |
-| Raises | `TypeError` for another kind of space or non-vector factors. `ValueError` for a symbolic dimension or a product other than two equal factors. |
+| Raises | `TypeError` for another kind of space. `ValueError` for a symbolic extent or a shape other than a square matrix. |
 
 | Free function | Overload | Takes | Returns |
 | ------------- | -------- | ----- | ------- |
-| `symmetric(space)` | | `space: TensorProductSpace \| SymmetricSpace` | `space` for a `SymmetricSpace`, otherwise `SymmetricSpace(space)` |
+| `symmetric(space)` | | `space: RealSpace \| ComplexSpace \| SymmetricSpace` | `space` for a `SymmetricSpace`, otherwise `SymmetricSpace(space)` |
 
 For example, the following expression differentiates the determinant with
 respect to a symmetric matrix parameter in a symmetric direction.
 
 ```python
-V = vector_space(real_space(), 2)
-M = symmetric(tensor_product(V, V))
+M = symmetric(real_space((2, 2)))
 S = function(M, "S")
 H = function(M, "H")
 d = directional_derivative(determinant(S), S, H)

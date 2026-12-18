@@ -27,15 +27,16 @@ the same codomain, spatial domain `None` and [argument spaces](forms.md#argument
 
 ### Codomain
 
-The codomain of a scalar is a space. The real and complex scalar spaces
-also serve as [spaces of constants](forms.md#spaces-of-constants).
+Every expression has one of three codomains. Each takes a shape, a tuple
+of [extents](#extents) with one entry per axis. The number of axes is the
+rank. The free functions default to `()`, the shape of a scalar.
 
-| `RealSpace()`, `ComplexSpace()` | |
-| ------------------------------- | - |
+| `RealSpace(value_shape)`, `ComplexSpace(value_shape)` | |
+| --------------------------------------------------- | - |
 | Extends | `AbstractFunctionSpace` |
-| Free function | `real_space()`, `complex_space()` |
-| Takes | No arguments |
-| Properties | `codomain` and `scalar_space` are the space itself. Both `value_shape` and `coefficient_shape` are `()`, and `dimension` is 1 over the space's own field. |
+| Free function | `real_space(shape)`, `complex_space(shape)` |
+| Takes | `shape: tuple[int \| AbstractExtent, ...]`, default `()` in the free functions |
+| Properties | `value_shape` is the supplied shape. The codomain is the space itself. The scalar space is `real_space()` or `complex_space()`, respectively. |
 
 | `BooleanSpace(value_shape)` | |
 | --------------------------- | - |
@@ -43,112 +44,57 @@ also serve as [spaces of constants](forms.md#spaces-of-constants).
 | Free function | `boolean_space(shape)` |
 | Takes | `shape: tuple[int \| AbstractExtent, ...]`, default `()` in the free function |
 | Properties | `value_shape` is the supplied shape and `scalar_space` is `boolean_space()` |
-| Raises | `TypeError` for a non-tuple shape or invalid extent, and `ValueError` for a negative extent |
 
-`boolean_space()` is the two-element set of truth values.
-`boolean_space(shape)` is the set of Boolean arrays of that shape, with
-one truth value per index tuple. Neither supplies a field or a function
-space. For example, a predicate evaluated at `q` points can produce a
-value in `boolean_space((q,))`, even when `q` is symbolic.
-
-The following expressions illustrate how the codomain changes under
-complex arithmetic.
+All three constructions raise `TypeError` for a non-tuple shape or an
+invalid extent, including a Boolean, and `ValueError` for a negative extent.
+For every expression `e`, `e.value_shape == e.codomain.value_shape`.
+The property `e.codomain.scalar_space` gives the codomain of one entry.
+It is the same space with shape `()`.
 
 ```python
 R = real_space()
 C = complex_space()
-z = function(C, "z")
+M = complex_space((2, 3))
+A = function(M, "A")
 
-z.codomain == C
-conjugate(z).codomain == C
-real_part(z).codomain == R
-abs(z).codomain == R
-(z * conjugate(z)).codomain == C
+A.codomain == M
+M.scalar_space == C
+A[0, 1].codomain == C
+conjugate(A).codomain == M
+real_part(A[0, 1]).codomain == R
 ```
 
-The last product uses complex arithmetic even though its mathematical
-value is real. The codomain need not be the image of the expression.
+The numerical spaces also serve as [spaces of constants](forms.md#spaces-of-constants).
+For `z = function(C, "z")`, `abs(z).codomain == R` while
+`(z * conjugate(z)).codomain == C`. The latter product uses complex
+arithmetic even though its mathematical value is real. The codomain
+need not be the image of the expression.
 
-### Vector and tensor spaces
+`boolean_space()` is the two-element set of truth values.
+`boolean_space(shape)` gives one truth value per index tuple. Boolean
+spaces cannot serve as function spaces or factors in a tensor product.
 
-A vector of length `n` over a scalar field `F` takes values in
-`vector_space(F, n)`. A matrix has one vector factor for each axis.
-For example, the following constructions give the same space of complex
-two-by-three matrices.
-
-```python
-C = complex_space()
-V = vector_space(C, 2)
-W = vector_space(C, 3)
-M = tensor_product(V, W)
-
-M == tensor_space(C, (2, 3))
-M.codomain == M
-M.dimension == 6
-```
-
-| `VectorSpace(scalar_space, dimension)` | |
-| -------------------------------------- | - |
-| Extends | `AbstractFunctionSpace` |
-| Free function | `vector_space(scalar_space, dimension)` |
-| Takes | `scalar_space: RealSpace \| ComplexSpace`, `dimension: int \| AbstractExtent` |
-| Properties | `scalar_space` and `dimension` as supplied, `value_shape` equal to `(dimension,)` and `codomain` the space itself |
-| Raises | `TypeError` for another scalar space or an invalid extent, including a Boolean. `ValueError` for a negative dimension. |
-
-The free function `tensor_space` constructs a codomain from a scalar space
-and a tuple of [extents](#extents). The number of axes is the rank.
-For a numerical field `F`, the same rules apply to integer and symbolic extents.
-
-| Shape | Result |
-| ----- | ------ |
-| `()` | `F` |
-| `(n,)` | `vector_space(F, n)` |
-| `(n, m, ...)` | A single [tensor product](forms.md#tensorproductspace) of the vector spaces for the axes, in order |
-
-Each axis contributes one factor, even for extent zero or one.
-Thus `vector_space(F, 1)` differs from `F`, and a matrix of shape
-`(2, 3)` differs from a vector of length six.
-
-| Free function | Overload | Takes | Returns |
-| ------------- | -------- | ----- | ------- |
-| `tensor_space(S, shape)` | | `S: RealSpace \| ComplexSpace \| BooleanSpace`, `shape: tuple[int \| AbstractExtent, ...]` | For numerical `S`, the scalar, vector or tensor product given by the rank. For `S == boolean_space()`, `boolean_space(shape)`. |
-
-The first argument must be a scalar space. A shaped Boolean space is
-invalid here. The factory raises `TypeError` for an invalid scalar space,
-a non-tuple shape or an invalid extent, and `ValueError` for a negative
-extent.
+The shape distinguishes a scalar from a vector of length one, and a
+matrix from a vector with the same number of entries. It is independent
+of the spatial domain. A two-component complex field on a mesh in
+[`euclidean_space(3)`](topology.md#euclideanspace) has codomain
+`complex_space((2,))`.
 
 A symbolic extent describes a family of spaces. For example, let `q` be
-the number of quadrature points supplied at evaluation. The point
-coordinates, weights and a Boolean mask can share that extent.
+the number of quadrature points supplied at evaluation. Coordinates,
+weights and a Boolean mask can share that extent.
 
 ```python
-points = tensor_space(R, (q, 2))
-weights = vector_space(R, q)
+points = real_space((q, 2))
+weights = real_space((q,))
 mask = broadcast_to(Boolean(True), (q,))
 
-points == tensor_product(weights, vector_space(R, 2))
-points.value_shape == (q, 2)
+points == tensor_product(weights, real_space((2,)))
 mask.codomain == boolean_space((q,))
-mask[0].codomain == boolean_space()  # Evaluation requires q > 0.
 ```
 
-Construction preserves `q` in each shape. It requires neither the number
-of entries nor an enumeration of basis vectors. If `q` is supplied as
-zero, the points, weights and mask all have zero entries.
-
-For every expression `e`, the following identities hold.
-
-```python
-e.value_shape == e.codomain.value_shape
-e.codomain == tensor_space(e.codomain.scalar_space, e.value_shape)
-```
-
-For example, if `u` is a two-component complex field on a mesh in
-[`euclidean_space(3)`](topology.md#euclideanspace), then
-`u.codomain == vector_space(C, 2)` and `u[0].codomain == C`. The mesh
-determines the number of coordinate directions independently of the
-number of field components.
+Construction preserves `q` in each shape. If `q` is supplied as zero,
+the points, weights and mask all have zero entries.
 
 ### Extents
 
@@ -496,7 +442,7 @@ part $-0$. [C draft N3220, Annex G.5.2 ¶2](https://www.open-std.org/jtc1/sc22/w
 | Static type | The stored properties, with no spatial domain |
 | Raises | `ValueError` for a Boolean codomain, a negative index extent or an index that occurs twice |
 
-For example, `Zero(vector_space(real_space(), 3), (), ())` is a real zero vector.
+For example, `Zero(real_space((3,)), (), ())` is a real zero vector.
 With `C = complex_space()`, `Zero(C, (), (V,))`
 is a complex-valued zero form on `V`.
 
