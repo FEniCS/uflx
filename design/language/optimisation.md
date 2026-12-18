@@ -72,7 +72,7 @@ A logarithm of one can be folded directly. Combining two logarithms also require
 | $\log(1) \to 0$ | Preserve the logarithm's scalar type | None for real input |
 | $\log(x)+\log(y) \to \log(xy)$ | $x>0$, $y>0$; not a general principal-complex-logarithm identity | **FP**: rounding, intermediate overflow or underflow |
 
-## `Indexed`, `Tensor`, `ComponentTensor`, `BroadcastTo` and `Zero`
+## `Indexed`, `Tensor`, `ComponentTensor` and `Zero`
 
 A known component selection can be performed symbolically. For example, selecting entry zero of `tensor((a, b))` yields `a` when both entries have scalar value shape.
 

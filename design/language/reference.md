@@ -22,7 +22,6 @@ are in the class sections.
 | `SquareRoot`                                     | IEEE 754 rounds the square root correctly and the power not, so `power(f, Integer(1) / Integer(2))` differs   |
 | `Logarithm`                                      | An elementary function, which nothing else composes                                                           |
 | `Inverse`, `Determinant`                         | The compiler chooses the numerical algorithm; construction retains the operation |
-| `BroadcastTo` | Repeats values over explicit axes, including symbolic and empty shapes, without artificial arithmetic |
 | `Tensor`, `Indexed`, `ComponentTensor`, `IndexSum` | The primitives of index notation                                                                            |
 | `Coordinate`, `Function`, `Conormal`               | Terminals: the coordinate function of a domain, a member of a space, the unit side conormal |
 | `Gradient`                                       | Nothing composes to differentiate                                                                             |
@@ -81,7 +80,7 @@ Extend `AbstractExpression`:
 
 Extend `AbstractExpression`:
 
-[`Tensor`](expressions.md#tensor), [`BroadcastTo`](expressions.md#broadcastto), [`Indexed`](expressions.md#indexed), [`ComponentTensor`](expressions.md#componenttensor-and-indexsum), [`IndexSum`](expressions.md#componenttensor-and-indexsum).
+[`Tensor`](expressions.md#tensor), [`Indexed`](expressions.md#indexed), [`ComponentTensor`](expressions.md#componenttensor-and-indexsum), [`IndexSum`](expressions.md#componenttensor-and-indexsum).
 
 ### Tensor operations
 
@@ -207,10 +206,10 @@ Extend `AbstractFunctionSpace`:
 | Function                                                                               | Overload | Takes                                                                         | Returns                                                                                                                                                                                             |
 | -------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [`tensor(entries)`](expressions.md#tensor)                                             |          | `entries: tuple[AbstractExpression, ...]`                                     | `Tensor`                                                                                                                                                                                            |
-| [`broadcast_to(value, value_shape)`](expressions.md#broadcastto)                       |          | `value: AbstractExpression`, `value_shape: tuple[int \| AbstractExtent, ...]` | `BroadcastTo`                                                                                                                                                                                       |
+| [`broadcast_to(value, value_shape)`](expressions.md#broadcast_to)                      |          | `value: AbstractExpression`, `value_shape: tuple[int \| AbstractExtent, ...]` | `AbstractExpression` with the target shape                                                                                                                                                          |
 | [`indexed(expression, indices)`](expressions.md#indexed)                               |          | `expression: AbstractExpression`, `indices: tuple`                            | `expression` for a scalar with empty indices, otherwise `Indexed(expression, indices)` for valid full indices                                                                                       |
 | [`component(expression, entries)`](expressions.md#partial-indexing)                    | `[]`     | `expression: AbstractExpression`, `entries: tuple`                            | `expression` if `entries == ()`; otherwise `component_tensor(indexed(expression, entries + K), K)` if the entries are fewer than the rank of `expression`, otherwise `indexed(expression, entries)` |
-| [`component_tensor(expression, indices)`](expressions.md#componenttensor-and-indexsum) |          | `expression: AbstractExpression`, `indices: tuple[Index, ...]`                | `ComponentTensor`                                                                                                                                                                                   |
+| [`component_tensor(expression, indices)`](expressions.md#componenttensor-and-indexsum) |          | `expression: AbstractExpression`, `indices: tuple[Index, ...]`                | `ComponentTensor(expression, indices)` for nonempty indices, otherwise the scalar expression                                                                                                        |
 | [`index_sum(expression, indices)`](expressions.md#componenttensor-and-indexsum)        |          | `expression: AbstractExpression`, `indices: tuple[Index, ...]`                | `IndexSum`                                                                                                                                                                                          |
 
 ### Tensor operations
@@ -346,7 +345,6 @@ and are not added to the enclosing expression's argument spaces.
 | `Conjugate`                              | Those of the operand, each conjugated                          |
 | `SquareRoot`, `Logarithm`, `Inverse`, `Determinant` | `()`                                                           |
 | `Tensor`                                 | Those of the entries, which must be equal                      |
-| `BroadcastTo` | Those of the value |
 | `Indexed`, `ComponentTensor`, `IndexSum` | Those of the expression                                        |
 | `Coordinate`                             | `()`                                                           |
 | `Conormal`                                 | `()`                                                           |
@@ -391,10 +389,10 @@ Counts of the core, from the sections.
 <!-- generated: summary, run design/appendices.py to update -->
 | Quantity                        | Count |
 | ------------------------------- | ----- |
-| Classes                         | 57    |
+| Classes                         | 56    |
 | Abstract classes                | 8     |
-| Concrete classes                | 49    |
-| Expression node classes         | 37    |
+| Concrete classes                | 48    |
+| Expression node classes         | 36    |
 | Free functions                  | 54    |
 | Free functions with an overload | 9     |
 <!-- end generated: summary -->

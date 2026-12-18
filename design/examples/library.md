@@ -84,8 +84,9 @@ class StaticTopology(AbstractTopology):
             raise ValueError("Need one vertex tuple per local cell slot.")
         if any(K.dimension != cell_types[0].dimension for K in cell_types):
             raise ValueError("All slots must have the same dimension.")
-        if any(len(v) != K.num_vertices or len(set(v)) != len(v)
-               for K, v in zip(cell_types, cells)):
+        if any(
+            len(v) != K.num_vertices or len(set(v)) != len(v) for K, v in zip(cell_types, cells)
+        ):
             raise ValueError("Need distinct vertex labels for each cell's vertices.")
         self._cell_types, self.cells = cell_types, cells
 
@@ -170,14 +171,21 @@ def reference_facet_normal(K, local_facet):
     A = subentity_inclusion(K, dimension=K.dimension - 1, local_entity=local_facet)
     F = A.source
     J = jacobian(A)
-    m = tensor(tuple(
-        determinant(tensor(tuple(
-            tensor((Integer(1 if q == r else 0),
-                    *(J[q, c] for c in range(F.dimension))))
-            for q in range(K.dimension)
-        )))
-        for r in range(K.dimension)
-    ))
+    m = tensor(
+        tuple(
+            determinant(
+                tensor(
+                    tuple(
+                        tensor(
+                            (Integer(1 if q == r else 0), *(J[q, c] for c in range(F.dimension)))
+                        )
+                        for q in range(K.dimension)
+                    )
+                )
+            )
+            for r in range(K.dimension)
+        )
+    )
     centre = K.vertices[0]
     for v in range(1, K.num_vertices):
         centre = centre + K.vertices[v]

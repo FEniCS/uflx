@@ -60,7 +60,7 @@ in its body is bound.
 
 | Rule | Binding node | Value operands | Bound names | Bound in |
 | ---- | ------------ | -------------- | ----------- | -------- |
-| SB02 | [`ComponentTensor(e, indices)`, `IndexSum(e, indices)`](expressions.md#componenttensor-and-indexsum) | `e` | The declared indices | `e` and `indices` |
+| SB02 | [`ComponentTensor(e, axes)`, `IndexSum(e, indices)`](expressions.md#componenttensor-and-indexsum) | `e` | The declared indices | `e` and the axis or index tuple |
 | SB03 | [`Form(e, arguments)`](forms.md#form) | `e` | The functions in `arguments` | `e` and `arguments` |
 | SB04 | [`DirectionalDerivative(f, x, a, h)`](geometry.md#directionalderivative) | `f`, `a`, `h` | $x$ | $f$ and $x$ |
 
@@ -78,7 +78,7 @@ and finish with that occurrence.
 ```python
 replace(a + b, {a + b: c, a: d})  # c
 replace(a + b, {a: d, d + b: c})  # d + b
-replace(a, {a: b, b: c})          # b
+replace(a, {a: b, b: c})  # b
 ```
 
 | Rule | Applies to | Requirement |

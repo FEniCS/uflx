@@ -2,7 +2,6 @@
 
 import basix
 import numpy as np
-
 from uflx_compiler import compile_form, evaluate
 from uflx_spec_interpreter import (
     RD,

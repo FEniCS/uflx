@@ -118,6 +118,7 @@ def response(u, m):
     energy = external_operator(E, (u, m))
     return stress, energy
 
+
 stress, energy = response(u, m)
 ```
 

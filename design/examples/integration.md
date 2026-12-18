@@ -290,9 +290,9 @@ midpoint = (D[0], A)
 right_endpoint = subentity(D[0], dimension=0, local_entity=1)
 left_endpoint = subentity(D[1], dimension=0, local_entity=0)
 
-pull_back(f, side_map(point, midpoint))               # Physical coordinate 0.5; value 2.
-pull_back(f, side_map(point, right_endpoint))   # Physical coordinate 1; value 2.
-pull_back(f, side_map(point, left_endpoint))    # Physical coordinate 1; value 7.
+pull_back(f, side_map(point, midpoint))  # Physical coordinate 0.5; value 2.
+pull_back(f, side_map(point, right_endpoint))  # Physical coordinate 1; value 2.
+pull_back(f, side_map(point, left_endpoint))  # Physical coordinate 1; value 7.
 ```
 
 The last two expressions are the two traces at the interface. Physical
@@ -304,7 +304,7 @@ have values 2 and 7 on the respective cells:
 ```python
 from_first = side_map(point, (D_overlap[0], A))
 from_second = side_map(point, (D_overlap[1], A))
-pull_back(g, from_first)   # Physical coordinate 0.5; value 2.
+pull_back(g, from_first)  # Physical coordinate 0.5; value 2.
 pull_back(g, from_second)  # Physical coordinate 0.5; value 7.
 ```
 

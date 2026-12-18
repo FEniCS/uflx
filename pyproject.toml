@@ -24,7 +24,7 @@ repository = "https://github.com/garth-wells/uflx"
 
 [project.optional-dependencies]
 docs = ["sphinx", "sphinx-autoapi", "pydata_sphinx_theme"]
-lint = ["ruff", "pyrefly"]
+lint = ["ruff", "pyrefly", "matplotlib"]
 ci = ["pytest", "pytest-xdist", "numpy"]
 
 [tool.ruff]
@@ -58,7 +58,9 @@ convention = "google"
 
 [tool.pyrefly]
 ignore-missing-imports = ["cffi", "networkx"]
-search-path = ["test"]
+search-path = ["test", "design"]
+# Scratch experiments depend on prototypes outside this repository.
+project-excludes = ["design/scratch/**"]
 
 [tool.pyrefly.errors]
 unused-ignore = true

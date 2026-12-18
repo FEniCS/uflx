@@ -295,13 +295,13 @@ name the cell handles A and B; a library can supply these handles directly.
 supplies its values.
 
 ```python
-K = ReferenceSimplex(2)     # Unit reference triangle.
+K = ReferenceSimplex(2)  # Unit reference triangle.
 T = StaticTopology((K, K), ((0, 1, 2), (1, 3, 2)))
-V = Lagrange(T, 1, ())      # Scalar, degree-one local representation.
-u = function(V, "u")        # Field on the two-slot topology T.
+V = Lagrange(T, 1, ())  # Scalar, degree-one local representation.
+u = function(V, "u")  # Field on the two-slot topology T.
 
-cell_a = T[0]               # K -> slot 0 of T.
-cell_b = T[1]               # K -> slot 1 of T.
+cell_a = T[0]  # K -> slot 0 of T.
+cell_b = T[1]  # K -> slot 1 of T.
 u_a = pull_back(u, cell_a)  # Cell A's field, expressed on K.
 u_b = pull_back(u, cell_b)  # Cell B's field, expressed on K.
 ```
@@ -385,7 +385,7 @@ vertex orders (1, 2) and (0, 2). With the labels of `cell_a` and `cell_b`
 above, both selected edges already run from label 1 to label 2.
 
 ```python
-I = ReferenceSimplex(1)              # Unit reference interval.
+I = ReferenceSimplex(1)  # Unit reference interval.
 S = StaticTopology((I,), ((1, 2),))  # One edge slot.
 
 inclusion_a = subentity_inclusion(K, dimension=1, local_entity=0)
@@ -454,10 +454,10 @@ To express both edge fields on the reference interval, select the sole
 cell of `S`:
 
 ```python
-edge = S[0]                              # I -> the edge slot of S.
+edge = S[0]  # I -> the edge slot of S.
 u_a_on_I = pull_back(u_a_on_side, edge)  # Cell A's edge values, on I.
 u_b_on_I = pull_back(u_b_on_side, edge)  # Cell B's edge values, on I.
-jump_on_I = pull_back(jump, edge)        # Their difference, on I.
+jump_on_I = pull_back(jump, edge)  # Their difference, on I.
 ```
 
 Equivalently, select the parent cell first and apply its reference inclusion:

@@ -150,7 +150,7 @@ class Document:
         signatures = re.findall(r"`([A-Z]\w*(?:\([^`]*\))?)`", header[0])
         values = {r[0]: r[1] for r in rows if len(r) == 2}
         for k, signature in enumerate(signatures):
-            name = re.match(r"\w+", signature).group(0)
+            name = signature.partition("(")[0]
             entry = ClassEntry(
                 name=name,
                 signature=signature,

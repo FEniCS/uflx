@@ -116,7 +116,7 @@ otherwise, numerical operands give a complex result if and only if at least
 one operand is complex; all-Boolean operands give a Boolean result. Mixing
 Boolean and numerical operands raises `ValueError`.
 
-Boolean expressions support `Tensor`, `BroadcastTo`, `Indexed`,
+Boolean expressions support `Tensor`, `broadcast_to`, `Indexed`,
 `ComponentTensor`, `PullBack`, and the logic and selection operations below.
 They have argument spaces `()`. Arithmetic, `Zero`, `IndexSum`, numerical
 tensor operations, complex operations, calculus and `Form` require numerical
@@ -234,7 +234,7 @@ individual choices.
 
 `Boolean(True)` and `Boolean(False)` are valid. `Boolean(1)` and
 `Integer(True)` raise `TypeError`. A Boolean array can be constructed with
-`Tensor` or `BroadcastTo`; there is no Boolean `Zero`.
+`Tensor` or `broadcast_to`; there is no Boolean `Zero`.
 
 ### `LessThan`
 
@@ -589,7 +589,7 @@ A matrix is a `Tensor` of `Tensor`s.
 
 Value shapes may contain extent 0, as in `coordinate(euclidean_space((0,)))`. An empty
 `Tensor` cannot provide the entry shape `s`. Use `Zero` for a typed zero or
-[`broadcast_to`](#broadcastto) with an operand supplying the member type.
+[`broadcast_to`](#broadcast_to) with an operand supplying the member type.
 
 Examples, with `one, two = Integer(1), Integer(2)`:
 
@@ -597,20 +597,24 @@ Examples, with `one, two = Integer(1), Integer(2)`:
 - `tensor((one, tensor((one, two))))` raises `ValueError`, because the entries
   have different value shapes.
 
-### `BroadcastTo`
+### `broadcast_to`
 
-`BroadcastTo` repeats an expression over a complete target shape. Source axes
-align with the trailing target axes. It binds no indices.
+| Free function | Overload | Takes | Returns |
+| ------------- | -------- | ----- | ------- |
+| `broadcast_to(value, value_shape)` | | `value: AbstractExpression`, `value_shape: tuple[int \| AbstractExtent, ...]` | `AbstractExpression` with the target shape |
 
-| `BroadcastTo(value, value_shape)` | |
-| -------------------------------- | - |
-| Extends | `AbstractExpression` |
-| Free function | `broadcast_to(value, value_shape)` |
-| Takes | `value: AbstractExpression`, `value_shape: tuple[int \| AbstractExtent, ...]` |
-| Properties | `value` and the complete target `value_shape` |
-| Requires | Target entries are [extents](#extents); target rank is at least the source rank; every aligned source extent equals the target extent or is the integer 1 |
-| Static type | Target value shape; free indices, domain, scalar type and argument spaces of `value` |
-| Raises | `ValueError` for an invalid extent, lower target rank or incompatible aligned extents |
+Validate the target [extents](#extents) and align source axes with trailing
+target axes. A lower target rank or incompatible aligned extents raise
+`ValueError`. The result preserves the free indices, domain, scalar type and
+argument spaces of `value`.
+
+Return `value` for an unchanged shape. Otherwise construct a
+[`ComponentTensor`](#componenttensor-and-indexsum) with one entry per target
+axis. Use a fresh derived index both in the source selection and in the
+result for each matching axis. Select source component 0 for each expanded
+singleton. Use the target extent for each repeated axis, including leading
+axes. For example, broadcasting a vector `v` of length 3 to shape `(n, 3)`
+gives `ComponentTensor(v[i], (n, i))` with fresh `i`.
 
 | Case | Meaning |
 | ---- | ------- |
@@ -633,7 +637,7 @@ the same. Arithmetic does not broadcast implicitly.
 
 ### Index notation
 
-Index notation uses `Tensor` to build a tensor from scalars, `BroadcastTo` to
+Index notation uses `Tensor` to build a tensor from scalars, `broadcast_to` to
 repeat values, and `Indexed` to select one component. `ComponentTensor` and
 `IndexSum` bind the free indices of a scalar, as axes or as a sum. Tensor
 rearrangements and contractions are compositions of these, so `transpose`,
@@ -752,19 +756,29 @@ result's static type, without evaluating its summand. This also applies when
 a symbolic extent is supplied as zero; it is an evaluation rule, not a
 construction simplification.
 
-| `ComponentTensor(expression, indices)`, `IndexSum(expression, indices)` |                                                                                                                                                                                                                   |
-| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Extends                                                                 | `AbstractExpression` |
-| Free function                                                           | `component_tensor(expression, indices)`, `index_sum(expression, indices)`                                                                                                                                         |
-| Takes                                                                   | `expression: AbstractExpression`, `indices: tuple[Index, ...]` |
-| Properties                                                              | `expression`, the scalar body, and `indices`, a non-empty `tuple` of distinct free `Index` entries to bind as axes or sum over, in order                                                                                 |
-| Static type                                                             | The free indices of `expression` with the bound `indices` removed. `ComponentTensor` has the value shape of the extents of the indices in order, and `IndexSum` the value shape `()` |
+| `ComponentTensor(expression, axes)` | |
+| ----------------------------------- | - |
+| Extends | `AbstractExpression` |
+| Takes | `expression: AbstractExpression`, `axes: tuple[Index \| int \| AbstractExtent, ...]` |
+| Properties | `expression` is scalar. Each entry of the nonempty `axes` tuple binds a distinct free index or repeats the body along an explicit extent. `indices` lists just the bound indices in order. |
+| Static type | Remove the bound indices from the free indices of the body. The value shape contains the corresponding index extents and explicit extents in axis order. |
 
-The factories `component_tensor(f, ())` and `index_sum(f, ())` return the
-scalar expression `f` directly, preserving its entire static type. They raise
-`ValueError` for a tensor-valued `f`. The node constructors still require
-nonempty index tuples. Summing over no indices is the identity; summing over
-an index of extent zero gives zero.
+An empty axis gives an empty tensor without evaluating the body, including
+when a symbolic extent resolves to zero.
+
+| Free function | Overload | Takes | Returns |
+| ------------- | -------- | ----- | ------- |
+| `component_tensor(expression, indices)` | | `expression: AbstractExpression`, `indices: tuple[Index, ...]` | `ComponentTensor(expression, indices)` for nonempty indices, otherwise the scalar expression |
+
+| `IndexSum(expression, indices)` | |
+| ------------------------------- | - |
+| Extends | `AbstractExpression` |
+| Free function | `index_sum(expression, indices)` |
+| Takes | `expression: AbstractExpression`, `indices: tuple[Index, ...]` |
+| Properties | `indices` is a nonempty tuple of distinct free indices of `expression` to sum over. |
+| Static type | Remove the bound indices from the free indices of the body and preserve its value shape. |
+
+The factory `index_sum(f, ())` returns `f` directly.
 
 Scope is lexical. An index occurrence refers to the innermost enclosing
 `ComponentTensor` or `IndexSum` that binds it; otherwise it is free. A bound
@@ -887,7 +901,7 @@ The empty-index factory identities give scalar operations when `K == ()`.
 Scalar constructors inside the compositions avoid recursive factory calls.
 Operand free indices remain free.
 
-There is no implicit broadcasting. Use [`broadcast_to`](#broadcastto) explicitly.
+There is no implicit broadcasting. Use [`broadcast_to`](#broadcast_to) explicitly.
 
 | Invalid operands | Exception |
 | ---------------- | --------- |

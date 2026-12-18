@@ -169,7 +169,6 @@ selection must be kept.
 | `Conditional` | Predicate and both branches |
 | `Absolute`, `Conjugate`, `RealPart`, `ImaginaryPart`, `SquareRoot`, `Logarithm`, `Inverse`, `Determinant` | The expression operand |
 | `Tensor` | Each entry |
-| `BroadcastTo` | `value`; keep the target shape |
 | `Indexed` | `expression`; keep the index entries |
 | `ComponentTensor`, `IndexSum` | `expression`, after making the bound indices fresh for $\psi$ |
 

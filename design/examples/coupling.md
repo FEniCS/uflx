@@ -142,7 +142,7 @@ form(integral(pull_back(f, facet_cell) * density(facet_cell), I), (v, u))
 The relation entries identify the local parents and supply their inclusions. For example, the `"+"` trace lowers through:
 
 ```python
-(C_p, A_p), = plus_T.entries
+((C_p, A_p),) = plus_T.entries
 pull_back(pull_back(u_ref, C_p), A_p)
 ```
 

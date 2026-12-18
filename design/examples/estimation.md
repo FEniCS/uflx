@@ -166,9 +166,11 @@ B_D = function_space(D, B.element)
 b = function(B_D, "b")
 i = index("i")
 
+
 def a_expr(w, y):
     grad_w, grad_y = gradient(w, D), gradient(y, D)
     return index_sum(grad_w[i] * grad_y[i], (i,)) + index_sum(b[i] * grad_w[i], (i,)) * y
+
 
 a = form(integral(a_expr(u, v), D), (v, u))
 L = form(integral(f * v, D), (v,))

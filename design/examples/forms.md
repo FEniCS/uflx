@@ -76,9 +76,7 @@ grad_d, grad_w = gradient(d, S), gradient(w, S)
 eps_d = (grad_d[i, j] + grad_d[j, i]) / two
 eps_w = (grad_w[i, j] + grad_w[j, i]) / two
 
-e = integral(
-    two * mu_s * index_sum(eps_d * eps_w, (i, j)), S
-)
+e = integral(two * mu_s * index_sum(eps_d * eps_w, (i, j)), S)
 de_dmu = form(directional_derivative(e, mu_s, Integer(1)), (w, d))
 
 grad_u = gradient(u, F)
@@ -158,11 +156,7 @@ DG_D = function_space(D, DG.element)
 u, v, f = function(DG_D, "u"), function(DG_D, "v"), function(DG_D, "f")
 i = index("i")
 
-e = (
-    index_sum(sigma[i] * tau[i], (i,))
-    + u * divergence(tau, D)
-    + divergence(sigma, D) * v
-)
+e = index_sum(sigma[i] * tau[i], (i,)) + u * divergence(tau, D) + divergence(sigma, D) * v
 a = form(integral(e, D), ((tau, v), (sigma, u)))
 L = form(integral(-f * v, D), ((tau, v),))
 ```
@@ -342,7 +336,9 @@ f, q = Coefficient(V, "f"), Coefficient(W, "q")
 kappa = Constant("kappa")
 n = FacetNormal(mesh)
 dx = Measure("dx", domain=mesh, subdomain_data={1: (lower, ((D[0], identity),), ())})
-ds = Measure("ds", domain=mesh, subdomain_data={1: (left, boundary_entries[3:], boundary_normals[3:])})
+ds = Measure(
+    "ds", domain=mesh, subdomain_data={1: (left, boundary_entries[3:], boundary_normals[3:])}
+)
 
 a = kappa * inner(grad(u), grad(v)) * dx
 L = inner(f, v) * dx(1) - inner(div(q), v) * dx + inner(inner(q, n), v) * ds(1)
@@ -527,9 +523,7 @@ i = index("i")
 
 gamma = gradient(w, D) - theta
 reduced_gamma = interpolate(gamma, S)
-Pi_s = integral(
-    c * index_sum(reduced_gamma[i] * reduced_gamma[i], (i,)) / Integer(2), D
-)
+Pi_s = integral(c * index_sum(reduced_gamma[i] * reduced_gamma[i], (i,)) / Integer(2), D)
 q, test, increment = (w, theta), (v, eta), (dw, dtheta)
 residual = directional_derivative(Pi_s, q, test)
 F_s = form(residual, (test,))
