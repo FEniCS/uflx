@@ -608,7 +608,9 @@ target axes. A lower target rank or incompatible aligned extents raise
 `ValueError`. The result preserves the free indices, domain, scalar type and
 argument spaces of `value`.
 
-Return `value` for an unchanged shape. Otherwise construct a
+Return `value` for an unchanged shape when all extents are fixed and positive.
+For a potentially empty shape, keep evaluation lazy even when the shape is
+unchanged. In these and all other remaining cases construct a
 [`ComponentTensor`](#componenttensor-and-indexsum) with one entry per target
 axis. Use a fresh derived index both in the source selection and in the
 result for each matching axis. Select source component 0 for each expanded
