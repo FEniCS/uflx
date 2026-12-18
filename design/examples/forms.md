@@ -411,6 +411,74 @@ Repeated differentiation gives higher derivatives; complex projection remains
 explicit. The real Hessian is symmetric for a twice continuously differentiable
 functional with independent directions; the graph does not record symmetry.
 
+### A real-linear Jacobian with complex coefficients
+
+Let `W` be a real scalar Lagrange space on `D` and `V` the complex space
+with the same real basis. Consider the residual
+
+$$
+R(u;v) = \int_D \bar v\,(1+i)|u|^2u\,dx.
+$$
+
+At fixed $u$, the real differential of the nonlinear term acts on $h$ by
+
+$$
+L_u h = (1+i)\left(2|u|^2h + u^2\bar h\right).
+$$
+
+At $u=1$, the directions $1$ and $i$ give $3(1+i)$ and $i(1+i)$.
+Thus neither a binding `h` nor a binding `conjugate(h)` in `V` declares
+the correct linearity for the full differential. The [form contract](../language/forms.md#form)
+makes the caller responsible for that declaration.
+
+Use a single [tuple slot](../language/forms.md#argument-spaces) for each
+pair of real components. Write $h=p+iq$ and $v=r+is$.
+
+```python
+u = function(V, "u")
+i = Complex(Integer(0), Integer(1))
+f = (Integer(1) + i) * u * conjugate(u) * u
+X = (W, W)
+test = function(X, "test")
+trial = function(X, "trial")
+r, s = test
+p, q = trial
+
+g = integral(conjugate(r + i * s) * f, D)
+d = directional_derivative(g, u, u, p + i * q)
+R = form(real_part(g), (test,))
+J = form(real_part(d), (test, trial))
+JT = form(real_part(d), (trial, test))
+```
+
+The expression `d` is complex. The form `form(d, (trial,))` already has
+one real-linear argument with `test` held fixed. Taking the real part
+pairs $r$ with the real output and $s$ with the imaginary output.
+Consequently `J.argument_spaces == (X, X)` and assembly gives a real
+matrix with two rows and two columns per scalar basis function.
+
+In coefficient coordinates write the complex residual derivative as
+$h \mapsto A h + B \bar h$. Ordering real coefficients before imaginary
+ones gives
+
+$$
+J = \begin{pmatrix}
+\operatorname{Re}(A+B) & -\operatorname{Im}(A-B) \\
+\operatorname{Im}(A+B) &  \operatorname{Re}(A-B)
+\end{pmatrix}.
+$$
+
+Swapping the slots gives the transpose. Under the real coefficient
+pairing $\operatorname{Re}(w^H h)$, its action in complex coordinates is
+$w \mapsto A^H w + B^T \bar w$. The second block uses the ordinary
+transpose. A different inner product can require additional Riesz maps.
+
+This construction uses the supplied identification $V=W+iW$. For a
+space with genuinely complex basis functions, splitting the coefficients
+still gives real coordinates, but splitting the field pointwise need
+not give two members of a common real space. The library then needs to
+supply the map from real coefficients to the complex field.
+
 (interpolation-into-hcurl)=
 ## Interpolation into H(curl)
 
