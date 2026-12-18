@@ -295,9 +295,9 @@ Extend `AbstractFunctionSpace`:
 
 ### `Function`
 
-| Function                                      | Overload | Takes                                                 | Returns    |
-| --------------------------------------------- | -------- | ----------------------------------------------------- | ---------- |
-| [`function(space, label)`](forms.md#function) |          | `space: AbstractFunctionSpace`, `label: str \| tuple` | `Function` |
+| Function                                      | Overload | Takes                                                           | Returns                                           |
+| --------------------------------------------- | -------- | --------------------------------------------------------------- | ------------------------------------------------- |
+| [`function(space, label)`](forms.md#function) |          | `space: Argument[AbstractFunctionSpace]`, `label: str \| tuple` | `Argument[Function]` with the grouping of `space` |
 
 ### Variational forms
 

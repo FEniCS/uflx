@@ -189,10 +189,23 @@ A form may bind it as an argument or leave it as a free parameter.
 | `Function(space, label)` |                                                                                                                              |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | Extends              | `AbstractExpression` |
-| Free function        | `function(space, label)`                                                                                                         |
 | Takes                | `space: AbstractFunctionSpace`, `label: str \| tuple` |
 | Properties | `space`, the function space supplying its type and evaluation rules, and `label`, the identifier distinguishing functions in that space; labels follow the rules of an [`Index`](expressions.md#index) |
 | Static type          | The value shape, scalar type and argument spaces of `space`, the domain of `space`, and no free indices |
+
+| Free function | Overload | Takes | Returns |
+| ------------- | -------- | ----- | ------- |
+| `function(space, label)` | | `space: Argument[AbstractFunctionSpace]`, `label: str \| tuple` | `Argument[Function]` with the grouping of `space` |
+
+For a single space, `function(space, label)` returns `Function(space, label)`.
+For a [product of spaces](#argument-spaces), it returns a tuple of functions
+with the same nesting. Each tuple must have at least two members and all
+leaves must share one scalar type. Otherwise `function` raises `ValueError`.
+
+Each leaf at path `p`, a tuple of zero-based positions from the root, has
+label `("uflx.function", label, p)`. For example, in
+`((u, v), q) = function(((V, V), Q), "x")`, the labels of `u` and `v`
+have paths `(0, 0)` and `(0, 1)`, so the two functions are distinct.
 
 Two functions are equal exactly when their spaces and labels are equal.
 Evaluation follows [Functions in a space](#functions-in-a-space).
