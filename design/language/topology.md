@@ -51,17 +51,27 @@ Examples:
 
 ### `EuclideanSpace`
 
-`euclidean_space(n)` is the real coordinate domain $\mathbb R^n$.
-Its coordinate expression has codomain `real_space((n,))`.
-The point domain `euclidean_space(0)` has no coordinate axes.
+A Euclidean space describes real or complex values of a fixed shape.
+A real Euclidean space also supplies a coordinate domain with one axis per
+scalar component. For `V = euclidean_space((2, 2))`, `function(V, "F")`
+is a domain-independent matrix with shape `(2, 2)`, and `coordinate(V)`
+is a vector of length four.
+The coefficient shape equals the value shape. The method `component_index(component)`
+gives the row-major position of an entry, with index zero for a scalar.
+The method `independent_components()` enumerates the entries in that order.
 
-| `EuclideanSpace(dimension)` | |
-| --------------------------- | - |
-| Extends | `AbstractCoordinateDomain` |
-| Free function | `euclidean_space(dimension)` |
-| Takes | `dimension: int`, the number of coordinate axes |
-| Properties | `ambient_domain` is the space itself |
-| Raises | `TypeError` for a non-integer dimension, including a Boolean. `ValueError` for a negative dimension. |
+The factory defaults to shape `()` and scalar type `"real"`. Its keyword-only
+argument `scalar_type` selects the scalar type. For example,
+`euclidean_space((2,), scalar_type="complex")` is the space of two-component
+complex vectors. The real point domain has shape `(0,)`, with no coordinate axes.
+
+| `EuclideanSpace(value_shape, scalar_type)` | |
+| ----------------------------------------- | - |
+| Extends | `AbstractCoordinateDomain` and `AbstractFunctionSpace` |
+| Free function | `euclidean_space(shape, scalar_type)` |
+| Takes | A tuple of nonnegative integer extents, stored as `value_shape`, and a `scalar_type` of `"real"` or `"complex"` |
+| Properties | `dimension` is the product of the extents, `ambient_domain` is the space itself, `domain` is `None`, and `argument_spaces` is `()` |
+| Raises | `TypeError` for a non-tuple shape or a non-integer extent, including a Boolean. `ValueError` for a negative extent or an unsupported scalar type. |
 
 Worked examples for this chapter: [the unit simplex](../examples/library.md#the-unit-simplex).
 
@@ -219,7 +229,7 @@ field on $B$ by integration over the point domain. That integral requires
 the point domain to occur just once in the product.
 
 ```python
-P = euclidean_space(0)
+P = euclidean_space((0,))
 m = domain_map(P, points[q], A)
 samples = integral(pull_back(f, m), P)
 ```

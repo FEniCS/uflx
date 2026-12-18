@@ -12,7 +12,7 @@ are in the class sections.
 | `Conditional` | Primitive selection of Boolean or numerical values; composes the other logical operations |
 | `Integer`, `Float`                                | A number written down is a terminal |
 | `Complex`                                        | A scalar complex constant retains its two real literals without arithmetic construction |
-| `Zero`                                           | A zero carries its codomain, free indices and argument spaces without expression operands |
+| `Zero`                                           | A zero carries its shape, free indices, argument spaces and scalar type without expression operands |
 | `Sum`, `Product` | Retain addition and scalar multiplication at their original value shape |
 | `Power`, `Absolute` | Primitive scalar operations |
 | `Conjugate`                                      | An operation of the scalar field, and `Form` meets `conjugate(v)` of a function of any value shape as written |
@@ -61,13 +61,9 @@ classDiagram
 
 ### Expressions and static type
 
-Extend `AbstractFunctionSpace`:
-
-[`RealSpace`](expressions.md#codomain), [`ComplexSpace`](expressions.md#codomain).
-
 Extend `Base`:
 
-[`BooleanSpace`](expressions.md#codomain), [`Index`](expressions.md#index).
+[`Index`](expressions.md#index).
 
 ### Boolean values and selection
 
@@ -95,7 +91,7 @@ Extend `AbstractExpression`:
 
 ### Domains
 
-Extend `AbstractCoordinateDomain`:
+Extend `AbstractCoordinateDomain`, `AbstractFunctionSpace`:
 
 [`EuclideanSpace`](topology.md#euclideanspace).
 
@@ -183,12 +179,9 @@ Extend `AbstractFunctionSpace`:
 <!-- generated: free-functions, run design/appendices.py to update -->
 ### Expressions and static type
 
-| Function                                          | Overload | Takes                                                                          | Returns        |
-| ------------------------------------------------- | -------- | ------------------------------------------------------------------------------ | -------------- |
-| [`real_space(shape)`](expressions.md#codomain)    |          | `shape: tuple[int \| AbstractExtent, ...]`, default `()` in the free functions | `RealSpace`    |
-| [`complex_space(shape)`](expressions.md#codomain) |          | `shape: tuple[int \| AbstractExtent, ...]`, default `()` in the free functions | `ComplexSpace` |
-| [`boolean_space(shape)`](expressions.md#codomain) |          | `shape: tuple[int \| AbstractExtent, ...]`, default `()` in the free function  | `BooleanSpace` |
-| [`index(label)`](expressions.md#index)            |          | `label: str \| tuple`                                                          | `Index`        |
+| Function                               | Overload | Takes                 | Returns |
+| -------------------------------------- | -------- | --------------------- | ------- |
+| [`index(label)`](expressions.md#index) |          | `label: str \| tuple` | `Index` |
 
 ### Boolean values and selection
 
@@ -236,9 +229,9 @@ Extend `AbstractFunctionSpace`:
 
 ### Domains
 
-| Function                                                   | Overload | Takes                                           | Returns          |
-| ---------------------------------------------------------- | -------- | ----------------------------------------------- | ---------------- |
-| [`euclidean_space(dimension)`](topology.md#euclideanspace) |          | `dimension: int`, the number of coordinate axes | `EuclideanSpace` |
+| Function                                                            | Overload | Takes                                                                                                           | Returns          |
+| ------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------- | ---------------- |
+| [`euclidean_space(shape, scalar_type)`](topology.md#euclideanspace) |          | A tuple of nonnegative integer extents, stored as `value_shape`, and a `scalar_type` of `"real"` or `"complex"` | `EuclideanSpace` |
 
 ### Maps between domains
 
@@ -295,10 +288,10 @@ Extend `AbstractFunctionSpace`:
 
 ### `AbstractFunctionSpace`
 
-| Function                                                              | Overload | Takes                                                | Returns                                                                                                                   |
-| --------------------------------------------------------------------- | -------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| [`tensor_product(left, right, *others)`](forms.md#tensorproductspace) |          | Two or more function spaces                          | The codomain when all factors are instances of `RealSpace` or `ComplexSpace`, otherwise the product space described below |
-| [`symmetric(space)`](forms.md#symmetricspace)                         |          | `space: RealSpace \| ComplexSpace \| SymmetricSpace` | `space` for a `SymmetricSpace`, otherwise `SymmetricSpace(space)`                                                         |
+| Function                                                              | Overload | Takes                                     | Returns                                                             |
+| --------------------------------------------------------------------- | -------- | ----------------------------------------- | ------------------------------------------------------------------- |
+| [`tensor_product(left, right, *others)`](forms.md#tensorproductspace) |          | Two or more function spaces               | Their tensor product, with a library representation where available |
+| [`symmetric(space)`](forms.md#symmetricspace)                         |          | `space: EuclideanSpace \| SymmetricSpace` | `space` for a `SymmetricSpace`, otherwise `SymmetricSpace(space)`   |
 
 ### `Function`
 
@@ -366,32 +359,30 @@ and are not added to the enclosing expression's argument spaces.
 | `Integral`                               | Those of the integrand                                         |
 | `PullBack`                               | Those of the expression                                        |
 
-The value shape and scalar space together determine the [codomain](expressions.md#codomain).
 The value shape and the free indices of each node class are in the section
-of the class. The domain and the scalar space of the node classes that differ
-from the default rules of [Domain](expressions.md#domain) and [Scalar space](expressions.md#scalar-space):
+of the class. The domain and the scalar type of the node classes that differ
+from the default rules of [Domain](expressions.md#domain) and [Scalar type](expressions.md#scalar-type):
 
-| Class                    | Domain of the node                | Scalar space of the node           |
+| Class                    | Domain of the node                | Scalar type of the node           |
 | ------------------------ | ---------------------------------- | --------------------------------- |
-| `Boolean` | None | `boolean_space()` |
-| `Integer`, `Float` | None | `real_space()` |
+| `Boolean` | None | Boolean |
 | `LessThan` | Default operand-domain rule | Boolean |
 | `Conditional` | Default operand-domain rule, including the predicate | Boolean for Boolean branches; otherwise numerical promotion of the branches |
-| `Complex`          | None                               | `complex_space()`                 |
-| `Zero`                   | None                               | That of the stored codomain            |
+| `Complex`          | None                               | Complex                           |
+| `Zero`                   | None                               | The stored scalar type            |
 | `Absolute`               | The domain of the operand         | Real                              |
 | `RealPart`, `ImaginaryPart` | The domain of the operand      | Real                              |
 | `Coordinate`             | The domain $P$                     | Real                              |
-| `Gradient`, `Divergence`, `Curl` | The domain $P$               | The scalar space of the expression |
-| `DirectionalDerivative`  | The domain of $f$                 | The scalar space of $f$            |
-| `Integral`               | Complementary domain for partial integration, otherwise none | The scalar space of the integrand  |
-| `PullBack`               | `map.source`, replacing `map.target` in the product domain for a factorwise pull-back | The scalar space of the expression |
+| `Gradient`, `Divergence`, `Curl` | The domain $P$               | The scalar type of the expression |
+| `DirectionalDerivative`  | The domain of $f$                 | The scalar type of $f$            |
+| `Integral`               | Complementary domain for partial integration, otherwise none | The scalar type of the integrand  |
+| `PullBack`               | `map.source`, replacing `map.target` in the product domain for a factorwise pull-back | The scalar type of the expression |
 | `Conormal`                 | $E$                                | Real                              |
-| `Function`               | The domain of the space, or none   | `space.codomain.scalar_space`      |
-| `ReferenceValue` | The mesh topology | The scalar space of the expression |
-| `PushForward`            | The mesh $D$                       | The scalar space of the expression |
-| `Form`                   | The domain of the expression      | The scalar space of the expression |
-| `Apply`                 | The domain of the form            | The scalar space of the form       |
+| `Function`               | The domain of the space, or none   | The scalar type of the space      |
+| `ReferenceValue` | The mesh topology | The scalar type of the expression |
+| `PushForward`            | The mesh $D$                       | The scalar type of the expression |
+| `Form`                   | The domain of the expression      | The scalar type of the expression |
+| `Apply`                 | The domain of the form            | The scalar type of the form       |
 
 ## Appendix: Summary
 
@@ -400,10 +391,10 @@ Counts of the core, from the sections.
 <!-- generated: summary, run design/appendices.py to update -->
 | Quantity                        | Count |
 | ------------------------------- | ----- |
-| Classes                         | 60    |
+| Classes                         | 57    |
 | Abstract classes                | 8     |
-| Concrete classes                | 52    |
+| Concrete classes                | 49    |
 | Expression node classes         | 37    |
-| Free functions                  | 57    |
+| Free functions                  | 54    |
 | Free functions with an overload | 9     |
 <!-- end generated: summary -->

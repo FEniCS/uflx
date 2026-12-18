@@ -182,19 +182,19 @@ of $e$ on its original domain and satisfy the following conditions.
 
 | Rule | Attribute | Compatibility |
 | ---- | --------- | ------------- |
-| SH02 | Codomain and ordered argument spaces | Equal |
+| SH02 | Value shape, scalar type, ordered argument spaces | Equal |
 | SH03 | Free indices | Same names and extents, up to order and consistent bound-name renaming |
 | SH04 | Domain | Equal, or $r$ has no domain and its [constant-field interpretation](expressions.md#domain-free-expressions) equals $e$ on the original domain |
 
 For example, a constant pull-back or the gradient of coordinates may lose its
 domain. Code that needs the original domain must keep it separately.
 
-*Type completion* restores scalar space and free indices lost in a rewrite.
+*Type completion* restores scalar type and free indices lost in a rewrite.
 Apply it before returning a table's result `r` or rebuilding its parent.
 For a numerical replaced expression `e`, let
 
 ```python
-z = Zero(e.codomain, e.free_indices, e.argument_spaces)
+z = Zero(e.value_shape, e.free_indices, e.argument_spaces, e.scalar_type)
 ```
 
 Apply both steps in order. SH05 uses tensor arithmetic; SH06 repeats once

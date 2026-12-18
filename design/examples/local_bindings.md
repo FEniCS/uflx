@@ -49,9 +49,9 @@ one-cell topologies, each with value shape `(2,)`. Their functions stay symbolic
 
 ```python
 xa, xl, xs = function(Xa, "xa"), function(Xl, "xl"), function(Xs, "xs")
-Da = create_mesh(xa, euclidean_space(2))
-Dl = create_mesh(xl, euclidean_space(2))
-Ds = create_mesh(xs, euclidean_space(2))
+Da = create_mesh(xa, euclidean_space((2,)))
+Dl = create_mesh(xl, euclidean_space((2,)))
+Ds = create_mesh(xs, euclidean_space((2,)))
 
 facet_on_air = subentity(Da[0], dimension=1, local_entity=0)
 facet_on_liquid = subentity(Dl[0], dimension=1, local_entity=1)

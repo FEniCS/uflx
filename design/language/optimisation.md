@@ -48,7 +48,7 @@ The literal identities follow the defined value of a power. Combining powers wit
 | Rewrite | Condition | Floating-point effect |
 | ------- | --------- | --------------------- |
 | $x^0 \to 1$ | `x` defined; includes $x=0$ by the core's power convention | None for finite real inputs |
-| $x^1 \to x$ | Preserve the power's scalar space | None for finite real inputs |
+| $x^1 \to x$ | Preserve the power's scalar type | None for finite real inputs |
 | $x^a x^b \to x^{a+b}$ | $x>0$, real $a,b$ | **FP**: rounding, overflow or underflow |
 | $(x^a)^b \to x^{ab}$ | $x>0$, real $a,b$; not a general principal-complex-power identity | **FP**: rounding, overflow or underflow |
 
@@ -69,7 +69,7 @@ A logarithm of one can be folded directly. Combining two logarithms also require
 
 | Rewrite | Condition | Floating-point effect |
 | ------- | --------- | --------------------- |
-| $\log(1) \to 0$ | Preserve the logarithm's scalar space | None for real input |
+| $\log(1) \to 0$ | Preserve the logarithm's scalar type | None for real input |
 | $\log(x)+\log(y) \to \log(xy)$ | $x>0$, $y>0$; not a general principal-complex-logarithm identity | **FP**: rounding, intermediate overflow or underflow |
 
 ## `Indexed`, `Tensor`, `ComponentTensor`, `BroadcastTo` and `Zero`
