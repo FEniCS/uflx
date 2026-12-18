@@ -63,11 +63,11 @@ classDiagram
 
 Extend `AbstractFunctionSpace`:
 
-[`RealSpace`](expressions.md#codomain), [`ComplexSpace`](expressions.md#codomain), [`ArraySpace`](expressions.md#array-spaces).
+[`RealSpace`](expressions.md#codomain), [`ComplexSpace`](expressions.md#codomain), [`VectorSpace`](expressions.md#vector-and-tensor-spaces).
 
 Extend `Base`:
 
-[`BooleanSpace`](expressions.md#codomain), [`ArrayCodomain`](expressions.md#array-spaces), [`Index`](expressions.md#index).
+[`BooleanSpace`](expressions.md#codomain), [`ArrayCodomain`](expressions.md#vector-and-tensor-spaces), [`Index`](expressions.md#index).
 
 ### Boolean values and selection
 
@@ -183,13 +183,14 @@ Extend `AbstractFunctionSpace`:
 <!-- generated: free-functions, run design/appendices.py to update -->
 ### Expressions and static type
 
-| Function                                               | Overload | Takes                                                                                      | Returns                                                                                                  |
-| ------------------------------------------------------ | -------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
-| [`real_space()`](expressions.md#codomain)              |          | No arguments                                                                               | `RealSpace`                                                                                              |
-| [`complex_space()`](expressions.md#codomain)           |          | No arguments                                                                               | `ComplexSpace`                                                                                           |
-| [`boolean_space()`](expressions.md#codomain)           |          | No arguments                                                                               | `BooleanSpace`                                                                                           |
-| [`array_space(S, shape)`](expressions.md#array-spaces) |          | `S: RealSpace \| ComplexSpace \| BooleanSpace`, `shape: tuple[int \| AbstractExtent, ...]` | `S` for `()`, otherwise `ArraySpace` for fixed numerical arrays and `ArrayCodomain` for all other arrays |
-| [`index(label)`](expressions.md#index)                 |          | `label: str \| tuple`                                                                      | `Index`                                                                                                  |
+| Function                                                                           | Overload | Takes                                                                                      | Returns                                                                                                               |
+| ---------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| [`real_space()`](expressions.md#codomain)                                          |          | No arguments                                                                               | `RealSpace`                                                                                                           |
+| [`complex_space()`](expressions.md#codomain)                                       |          | No arguments                                                                               | `ComplexSpace`                                                                                                        |
+| [`boolean_space()`](expressions.md#codomain)                                       |          | No arguments                                                                               | `BooleanSpace`                                                                                                        |
+| [`vector_space(scalar_space, dimension)`](expressions.md#vector-and-tensor-spaces) |          | `scalar_space: RealSpace \| ComplexSpace`, `dimension: int`                                | `VectorSpace`                                                                                                         |
+| [`tensor_space(S, shape)`](expressions.md#vector-and-tensor-spaces)                |          | `S: RealSpace \| ComplexSpace \| BooleanSpace`, `shape: tuple[int \| AbstractExtent, ...]` | `S` for `()`, a vector space or tensor product for fixed numerical shapes of positive rank, otherwise `ArrayCodomain` |
+| [`index(label)`](expressions.md#index)                                             |          | `label: str \| tuple`                                                                      | `Index`                                                                                                               |
 
 ### Boolean values and selection
 
@@ -296,10 +297,10 @@ Extend `AbstractFunctionSpace`:
 
 ### `AbstractFunctionSpace`
 
-| Function                                                              | Overload | Takes                                 | Returns                                                             |
-| --------------------------------------------------------------------- | -------- | ------------------------------------- | ------------------------------------------------------------------- |
-| [`tensor_product(left, right, *others)`](forms.md#tensorproductspace) |          | Two or more function spaces           | Their tensor product, with a library representation where available |
-| [`symmetric(space)`](forms.md#symmetricspace)                         |          | `space: ArraySpace \| SymmetricSpace` | `space` for a `SymmetricSpace`, otherwise `SymmetricSpace(space)`   |
+| Function                                                              | Overload | Takes                                         | Returns                                                             |
+| --------------------------------------------------------------------- | -------- | --------------------------------------------- | ------------------------------------------------------------------- |
+| [`tensor_product(left, right, *others)`](forms.md#tensorproductspace) |          | Two or more function spaces                   | Their tensor product, with a library representation where available |
+| [`symmetric(space)`](forms.md#symmetricspace)                         |          | `space: TensorProductSpace \| SymmetricSpace` | `space` for a `SymmetricSpace`, otherwise `SymmetricSpace(space)`   |
 
 ### `Function`
 
@@ -405,6 +406,6 @@ Counts of the core, from the sections.
 | Abstract classes                | 8     |
 | Concrete classes                | 54    |
 | Expression node classes         | 37    |
-| Free functions                  | 58    |
+| Free functions                  | 59    |
 | Free functions with an overload | 9     |
 <!-- end generated: summary -->

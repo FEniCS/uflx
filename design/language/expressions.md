@@ -63,45 +63,77 @@ abs(z).codomain == R
 The last product uses complex arithmetic even though its mathematical
 value is real. The codomain need not be the image of the expression.
 
-### Array spaces
+### Vector and tensor spaces
 
-`array_space(S, shape)` describes arrays with entries in a scalar space
-`S`. The shape is a tuple of [extents](#extents), one per axis. The rank
-is the number of axes. Shape `()` gives back `S` itself.
+A vector of length `n` over a scalar field `F` takes values in
+`vector_space(F, n)`. A matrix has one vector factor for each axis.
+For example, the following constructions give the same space of complex
+two-by-three matrices.
+
+```python
+C = complex_space()
+V = vector_space(C, 2)
+W = vector_space(C, 3)
+M = tensor_product(V, W)
+
+M == tensor_space(C, (2, 3))
+M.codomain == M
+M.dimension == 6
+```
+
+| `VectorSpace(scalar_space, dimension)` | |
+| -------------------------------------- | - |
+| Extends | `AbstractFunctionSpace` |
+| Free function | `vector_space(scalar_space, dimension)` |
+| Takes | `scalar_space: RealSpace \| ComplexSpace`, `dimension: int` |
+| Properties | `scalar_space` and `dimension` as supplied, `value_shape` equal to `(dimension,)` and `codomain` the space itself |
+| Raises | `TypeError` for another scalar space or a non-integer dimension, including a Boolean. `ValueError` for a negative dimension. |
+
+The free function `tensor_space` constructs a codomain from a scalar space
+and a tuple of [extents](#extents). The number of axes is the rank.
+For a numerical field `F` and integer extents, the construction is
+
+| Shape | Result |
+| ----- | ------ |
+| `()` | `F` |
+| `(n,)` | `vector_space(F, n)` |
+| `(n, m, ...)` | A single [tensor product](forms.md#tensorproductspace) of the vector spaces for the axes, in order |
+
+Each axis contributes one factor, even for extent zero or one.
+Thus `vector_space(F, 1)` differs from `F`, and a matrix of shape
+`(2, 3)` differs from a vector of length six.
 
 | Free function | Overload | Takes | Returns |
 | ------------- | -------- | ----- | ------- |
-| `array_space(S, shape)` | | `S: RealSpace \| ComplexSpace \| BooleanSpace`, `shape: tuple[int \| AbstractExtent, ...]` | `S` for `()`, otherwise `ArraySpace` for fixed numerical arrays and `ArrayCodomain` for all other arrays |
+| `tensor_space(S, shape)` | | `S: RealSpace \| ComplexSpace \| BooleanSpace`, `shape: tuple[int \| AbstractExtent, ...]` | `S` for `()`, a vector space or tensor product for fixed numerical shapes of positive rank, otherwise `ArrayCodomain` |
 
-| `ArraySpace(scalar_space, value_shape)` | |
-| --------------------------------------- | - |
-| Extends | `AbstractFunctionSpace` |
-| Takes | A `RealSpace` or `ComplexSpace` and a nonempty tuple of nonnegative integer extents |
-| Properties | `scalar_space` and `value_shape` as supplied. The codomain is the space itself. The dimension is the product of the extents. |
+Boolean arrays and arrays with symbolic extents also have a codomain.
+They require no vector space basis. For example, with a symbolic quadrature
+point count `q`, `tensor_space(R, (q, 2))` returns `ArrayCodomain(R, (q, 2))`.
 
 | `ArrayCodomain(scalar_space, value_shape)` | |
 | ------------------------------------------ | - |
 | Extends | `Base` |
 | Takes | A scalar space and a nonempty tuple of extents. Either the entries are Boolean or at least one extent is symbolic. |
 | Properties | `scalar_space` and `value_shape` as supplied |
+| Raises | `ValueError` for an empty shape or a fixed numerical shape |
 
-Only the fixed numerical case supplies a space of constants with a basis.
-Both array constructors reject an empty shape with `ValueError`. The factory
-and constructors reject a non-scalar entry space or a malformed extent with
-`TypeError` and a negative extent with `ValueError`.
+Both `tensor_space` and `ArrayCodomain` reject an invalid scalar space,
+a non-tuple shape or a malformed extent with `TypeError`, and a negative
+extent with `ValueError`.
 
 For every expression `e`, the following identities hold.
 
 ```python
 e.value_shape == e.codomain.value_shape
-e.codomain == array_space(e.codomain.scalar_space, e.value_shape)
+e.codomain == tensor_space(e.codomain.scalar_space, e.value_shape)
 ```
 
 For example, if `u` is a two-component complex field on a mesh in
 [`euclidean_space(3)`](topology.md#euclideanspace), then
-`u.codomain == array_space(C, (2,))` and
-`u[0].codomain == C`. The mesh determines the number of coordinate
-directions independently of the number of field components.
+`u.codomain == vector_space(C, 2)` and `u[0].codomain == C`. The mesh
+determines the number of coordinate directions independently of the
+number of field components.
 
 ### Extents
 
@@ -448,7 +480,7 @@ part $-0$. [C draft N3220, Annex G.5.2 ¶2](https://www.open-std.org/jtc1/sc22/w
 | Static type | The stored properties, with no spatial domain |
 | Raises | `ValueError` for a Boolean codomain, a negative index extent or an index that occurs twice |
 
-For example, `Zero(array_space(real_space(), (3,)), (), ())` is a real zero vector.
+For example, `Zero(vector_space(real_space(), 3), (), ())` is a real zero vector.
 With `C = complex_space()`, `Zero(C, (), (V,))`
 is a complex-valued zero form on `V`.
 
